@@ -204,6 +204,7 @@
     var bulanDipilih = bulanKini;
     var tab = 'belum';
     var form = { prioritas: 'Sedang', kategori: 'Rumah' };
+    var editId = null; // terisi kalau form lagi dipakai buat edit barang
 
     // ---------- util ----------
     function kunci(d) { return d.getFullYear() * 12 + d.getMonth(); }
@@ -303,6 +304,22 @@
       err.style.display = 'none';
       if (!nama) { err.textContent = 'Nama barangnya diisi dulu ya'; err.style.display = 'block'; return; }
 
+      if (editId) {
+        var lama = cari(editId);
+        if (lama) {
+          lama.nama = nama;
+          lama.kategori = form.kategori;
+          lama.prioritas = form.prioritas;
+          lama.estimasi = estimasi ? parseFloat(estimasi) : null;
+          lama.catatan = catatan;
+          kirim({ aksi: 'edit', id: lama.id, nama: nama, kategori: form.kategori, prioritas: form.prioritas, estimasi: estimasi, catatan: catatan },
+            'Perubahan disimpan');
+        }
+        tutupForm();
+        render();
+        return;
+      }
+
       var it = { id: idBaru(), diajukan: new Date(), nama: nama, kategori: form.kategori, prioritas: form.prioritas,
         estimasi: estimasi ? parseFloat(estimasi) : null, catatan: catatan, status: 'Belum', selesai: null, harga: null };
       semua.push(it);
@@ -371,13 +388,31 @@
     function bukaForm() {
       document.getElementById('formCard').style.display = 'block';
       document.getElementById('btnAjukan').style.display = 'none';
+      document.getElementById('btnSimpan').textContent = editId ? 'Simpan perubahan' : 'Ajukan';
       document.getElementById('fNama').focus();
     }
     function tutupForm() {
+      editId = null;
+      form.prioritas = 'Sedang';
+      form.kategori = 'Rumah';
+      renderForm();
       document.getElementById('formCard').style.display = 'none';
       document.getElementById('btnAjukan').style.display = 'block';
       ['fNama', 'fEstimasi', 'fCatatan'].forEach(function(id) { document.getElementById(id).value = ''; });
       document.getElementById('errorMsg').style.display = 'none';
+    }
+    function mulaiEdit(id) {
+      var it = cari(id);
+      if (!it) return;
+      editId = id;
+      form.prioritas = it.prioritas;
+      form.kategori = KATEGORI.indexOf(it.kategori) >= 0 ? it.kategori : 'Lainnya';
+      renderForm();
+      document.getElementById('fNama').value = it.nama;
+      document.getElementById('fEstimasi').value = it.estimasi != null ? it.estimasi : '';
+      document.getElementById('fCatatan').value = it.catatan || '';
+      bukaForm();
+      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     function renderForm() {
       document.getElementById('fPrioritas').innerHTML = PRIORITAS.map(function(p) {
@@ -401,7 +436,7 @@
 
     function itemAktif(it) {
       var lama = bulanDipilih - kunci(it.diajukan);
-      var menu = PRIORITAS.filter(function(p) { return p !== it.prioritas; }).map(function(p) {
+      var menu = '<button onclick="mulaiEdit(\'' + it.id + '\')">✏️ Edit</button>' + PRIORITAS.filter(function(p) { return p !== it.prioritas; }).map(function(p) {
         return '<button onclick="ubahPrioritas(\'' + it.id + '\',\'' + p + '\')">Jadi ' + p + '</button>';
       }).join('') +
         '<button onclick="batalkan(\'' + it.id + '\')">Batalkan</button>' +

@@ -307,6 +307,11 @@ function doPostBelanja(body) {
       sheet.getRange(baris, 8, 1, 3).setValues([['Belum', '', '']]);
     } else if (aksi === 'prioritas') {
       sheet.getRange(baris, 5).setValue(body.prioritas);
+    } else if (aksi === 'edit') {
+      // Kolom C-G: Nama | Kategori | Prioritas | Estimasi | Catatan. Tanggal pengajuan & status tidak diubah.
+      if (!body.nama) return jsonOut({ status: 'error', pesan: 'Nama barang belum diisi' });
+      sheet.getRange(baris, 3, 1, 5).setValues([[body.nama, body.kategori || 'Lainnya', body.prioritas || 'Sedang',
+        angkaAtauKosong(body.estimasi), body.catatan || '']]);
     } else if (aksi === 'hapus') {
       sheet.deleteRow(baris);
     } else {
