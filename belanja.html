@@ -414,12 +414,16 @@
       bukaForm();
       document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    // Catatan: jangan tulis "form.xxx" langsung di onclick. Di atribut onclick, kata "form"
+    // dibaca browser sebagai elemen <form> pemilik tombol (null), bukan variabel di atas.
+    function pilihPrioritas(p) { form.prioritas = p; renderForm(); }
+    function pilihKategori(k) { form.kategori = k; renderForm(); }
     function renderForm() {
       document.getElementById('fPrioritas').innerHTML = PRIORITAS.map(function(p) {
-        return '<button type="button" class="' + p + (form.prioritas === p ? ' active' : '') + '" onclick="form.prioritas=\'' + p + '\';renderForm()">' + p + '</button>';
+        return '<button type="button" class="' + p + (form.prioritas === p ? ' active' : '') + '" onclick="pilihPrioritas(\'' + p + '\')">' + p + '</button>';
       }).join('');
       document.getElementById('fKategori').innerHTML = KATEGORI.map(function(k) {
-        return '<button type="button" class="' + (form.kategori === k ? 'active' : '') + '" onclick="form.kategori=\'' + k + '\';renderForm()">' + k + '</button>';
+        return '<button type="button" class="' + (form.kategori === k ? 'active' : '') + '" onclick="pilihKategori(\'' + k + '\')">' + k + '</button>';
       }).join('');
     }
 
