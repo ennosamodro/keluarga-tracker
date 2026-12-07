@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>Catat Bensin</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      font-family: -apple-system, sans-serif;
+      color: #4a4a4a;
+      background: #fdf6f0;
+    }
+    .wrap { max-width: 400px; margin: 0 auto; padding: 28px 20px 40px; }
+    h2 { margin: 0 0 4px; color: #5b7c8a; }
+    .sub { color: #a89b93; font-size: 14px; margin-bottom: 24px; }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+    }
+
+    label { display: block; font-weight: 600; margin-top: 16px; margin-bottom: 6px; color: #6b6b6b; font-size: 14px; }
+    label:first-child { margin-top: 0; }
+    input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 1.5px solid #eee2d8;
+      border-radius: 12px;
+      background: #fffdfb;
+      color: #4a4a4a;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus { outline: none; border-color: #a8cdd7; }
+    .hint { font-size: 12px; color: #a89b93; margin-top: 6px; min-height: 14px; }
+
+    .toggle { display: flex; gap: 10px; }
+    .toggle button {
+      flex: 1;
+      background: #f5f0ea;
+      color: #9a8f83;
+      font-weight: 700;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      transition: all 0.15s;
+    }
+    .toggle button.active { background: #f4b8ab; color: white; box-shadow: 0 3px 8px rgba(244,184,171,0.4); }
+
+    .cek { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; color: #6b6b6b; font-weight: 600; }
+    .cek input { width: 20px; height: 20px; margin: 0; accent-color: #5b7c8a; }
+
+    button.submit {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #a8cdd7;
+      color: white;
+      border: none;
+      border-radius: 14px;
+      transition: all 0.2s;
+    }
+    button.submit:disabled { background: #cdd8db; }
+
+    .konfirmasi { display: none; text-align: center; padding: 28px 16px; }
+    .konfirmasi .ikon { font-size: 44px; }
+    .konfirmasi .teks { font-size: 20px; font-weight: 700; color: #5b7c8a; margin-top: 8px; }
+    .konfirmasi .detail { font-size: 14px; color: #a89b93; margin-top: 4px; }
+    .konfirmasi button {
+      margin-top: 20px;
+      padding: 12px 24px;
+      background: #f5f0ea;
+      color: #7a7268;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    #errorMsg { color: #e07856; font-size: 14px; text-align: center; margin-top: 10px; display: none; }
+
+    .stat-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .stat { flex: 1; background: #f5f0ea; border-radius: 14px; padding: 12px; text-align: center; }
+    .stat .angka { font-size: 16px; white-space: nowrap; font-weight: 700; color: #5b7c8a; font-variant-numeric: tabular-nums; }
+    .stat .label { font-size: 12px; color: #a89b93; margin-top: 2px; }
+    .card h3 { margin: 0 0 12px; font-size: 14px; color: #7a7268; }
+    .item { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-top: 1px solid #f5f0ea; font-size: 14px; }
+    .item:first-of-type { border-top: none; }
+    .item .kiri { color: #7a7268; }
+    .item .kiri small { display: block; color: #a89b93; font-size: 12px; margin-top: 2px; }
+    .item .kanan { font-weight: 700; color: #4a4a4a; font-variant-numeric: tabular-nums; }
+    .kosong { color: #a89b93; font-size: 14px; }
+    .nav { text-align: center; font-size: 14px; margin-top: 8px; }
+    .nav a { color: #5b7c8a; text-decoration: none; font-weight: 600; margin: 0 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>⛽ Catat Bensin</h2>
+    <div class="sub">Pilih kendaraan, isi total, simpan</div>
+
+    <div class="card" id="formCard">
+      <label>Kendaraan</label>
+      <div class="toggle" id="toggleKendaraan"></div>
+
+      <label>Total bayar (Rp)</label>
+      <input type="number" inputmode="numeric" id="total" placeholder="misal: 200000">
+
+      <label>Liter (opsional)</label>
+      <input type="number" inputmode="decimal" step="0.01" id="liter" placeholder="lihat di struk / layar pompa">
+      <div class="hint" id="hintHarga"></div>
+
+      <label>Odometer km (opsional)</label>
+      <input type="number" inputmode="numeric" id="odometer" placeholder="angka km di speedometer">
+      <div class="hint" id="hintOdo"></div>
+
+      <label class="cek"><input type="checkbox" id="fullTank"> Isi sampai penuh</label>
+
+      <label>Catatan (opsional)</label>
+      <textarea id="catatan" rows="2" placeholder="misal: Pertamax, SPBU dekat rumah"></textarea>
+
+      <button class="submit" id="btnSimpan" onclick="simpan()">Simpan</button>
+      <div id="errorMsg"></div>
+    </div>
+
+    <div class="card konfirmasi" id="konfirmasiCard">
+      <div class="ikon">✅</div>
+      <div class="teks" id="konfirmasiTeks"></div>
+      <div class="detail" id="konfirmasiDetail"></div>
+      <button onclick="isiLagi()">Isi lagi</button>
+    </div>
+
+    <div class="card">
+      <h3 id="judulRingkasan">Ringkasan</h3>
+      <div class="stat-row">
+        <div class="stat"><div class="angka" id="statBulan">–</div><div class="label">bulan ini</div></div>
+        <div class="stat"><div class="angka" id="statKali">–</div><div class="label">kali isi</div></div>
+        <div class="stat"><div class="angka" id="statKmL">–</div><div class="label">km/liter</div></div>
+      </div>
+      <div id="riwayat"><div class="kosong">Memuat...</div></div>
+    </div>
+
+    <div class="nav"><a href="token.html">⚡ Token listrik</a><a href="index.html">🍼 Susu</a></div>
+  </div>
+
+  <script>
+    var SHEET_ID = '1aBhGNP7LP9D0Ig38mA1HVwYiEwAhL07UO6Zp792h40A';
+    var API_URL = 'https://script.google.com/macros/s/AKfycbz2fNoY5c2wW1BhZtxJZcnKEAtFGDWbvCiZQCot-GjrS-GIf8oS_TqN74gErDNMWcwGww/exec';
+    var KENDARAAN = ['Mobil', 'Motor']; // ganti/tambah sesuai kendaraan di rumah
+
+    var kendaraanDipilih = KENDARAAN[0];
+    var semuaData = [];
+
+    function rp(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
+    function rpPendek(n) {
+      if (n >= 1000000) return 'Rp ' + (n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
+      if (n >= 1000) return 'Rp ' + Math.round(n / 1000) + 'rb';
+      return rp(n);
+    }
+    function nilai(c) { return c && c.v !== null && c.v !== undefined && c.v !== '' ? c.v : null; }
+    function parseTanggal(raw) {
+      var m = /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
+      return m ? new Date(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]) : null;
+    }
+
+    // toggle kendaraan
+    var toggleEl = document.getElementById('toggleKendaraan');
+    KENDARAAN.forEach(function(k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = k;
+      b.onclick = function() { pilihKendaraan(k); };
+      toggleEl.appendChild(b);
+    });
+    function pilihKendaraan(k) {
+      kendaraanDipilih = k;
+      Array.prototype.forEach.call(toggleEl.children, function(b) {
+        b.className = b.textContent === k ? 'active' : '';
+      });
+      render();
+      updateHint();
+    }
+
+    // hint harga/liter & jarak sejak isi terakhir
+    function updateHint() {
+      var total = parseFloat(document.getElementById('total').value);
+      var liter = parseFloat(document.getElementById('liter').value);
+      var odo = parseFloat(document.getElementById('odometer').value);
+      document.getElementById('hintHarga').textContent =
+        total > 0 && liter > 0 ? '≈ ' + rp(total / liter) + ' per liter' : '';
+
+      var terakhirOdo = null;
+      for (var i = semuaData.length - 1; i >= 0; i--) {
+        var d = semuaData[i];
+        if (d.kendaraan === kendaraanDipilih && d.odometer) { terakhirOdo = d.odometer; break; }
+      }
+      var h = '';
+      if (terakhirOdo) {
+        h = odo > terakhirOdo ? '+' + (odo - terakhirOdo).toLocaleString('id-ID') + ' km sejak catatan terakhir'
+          : 'Terakhir tercatat ' + terakhirOdo.toLocaleString('id-ID') + ' km';
+      }
+      document.getElementById('hintOdo').textContent = h;
+    }
+    ['total', 'liter', 'odometer'].forEach(function(id) {
+      document.getElementById(id).addEventListener('input', updateHint);
+    });
+
+    function muatData() {
+      var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=Data_Bensin';
+      return fetch(url)
+        .then(function(res) { return res.text(); })
+        .then(function(text) {
+          var json = JSON.parse(text.substring(text.indexOf('(') + 1, text.lastIndexOf(')')));
+          if (json.status === 'error') { semuaData = []; return; }
+          semuaData = json.table.rows.map(function(r) {
+            var c = r.c;
+            return {
+              waktu: parseTanggal(nilai(c[0])),
+              kendaraan: nilai(c[1]),
+              total: nilai(c[2]),
+              liter: nilai(c[3]),
+              odometer: nilai(c[5]),
+              fullTank: nilai(c[6]) === 'Ya',
+              catatan: nilai(c[7])
+            };
+          }).filter(function(d) { return d.waktu && d.total; });
+        });
+    }
+
+    // km/liter metode full-to-full: jarak antar dua isi penuh ÷ total liter yang diisi di antaranya
+    function hitungKmL(list) {
+      var hasil = null, prevFull = null, literAntara = 0;
+      list.forEach(function(d) {
+        if (prevFull) literAntara += d.liter || 0;
+        if (d.fullTank && d.odometer) {
+          if (prevFull && literAntara > 0 && d.odometer > prevFull.odometer) {
+            hasil = (d.odometer - prevFull.odometer) / literAntara;
+          }
+          prevFull = d;
+          literAntara = 0;
+        }
+      });
+      return hasil;
+    }
+
+    function render() {
+      var list = semuaData.filter(function(d) { return d.kendaraan === kendaraanDipilih; });
+      var now = new Date();
+      var bulanIni = list.filter(function(d) {
+        return d.waktu.getMonth() === now.getMonth() && d.waktu.getFullYear() === now.getFullYear();
+      });
+      var totalBulan = bulanIni.reduce(function(s, d) { return s + d.total; }, 0);
+      var kmL = hitungKmL(list);
+
+      document.getElementById('judulRingkasan').textContent = 'Ringkasan ' + kendaraanDipilih;
+      document.getElementById('statBulan').textContent = rpPendek(totalBulan);
+      document.getElementById('statKali').textContent = bulanIni.length;
+      document.getElementById('statKmL').textContent = kmL ? kmL.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '–';
+
+      var el = document.getElementById('riwayat');
+      if (list.length === 0) {
+        el.innerHTML = '<div class="kosong">Belum ada catatan ' + kendaraanDipilih + '.</div>';
+        return;
+      }
+      el.innerHTML = list.slice(-5).reverse().map(function(d) {
+        var info = [];
+        if (d.liter) info.push(d.liter.toLocaleString('id-ID') + ' L');
+        if (d.odometer) info.push(d.odometer.toLocaleString('id-ID') + ' km');
+        if (d.fullTank) info.push('penuh');
+        return '<div class="item"><div class="kiri">' +
+          d.waktu.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short' }) +
+          (info.length ? '<small>' + info.join(' · ') + '</small>' : '') +
+          '</div><div class="kanan">' + rp(d.total) + '</div></div>';
+      }).join('') +
+      '<div class="item" style="justify-content:center;"><small style="color:#a89b93;">5 terakhir · lengkapnya di tab Data_Bensin</small></div>';
+    }
+
+    function simpan() {
+      var total = document.getElementById('total').value;
+      var liter = document.getElementById('liter').value;
+      var odometer = document.getElementById('odometer').value;
+      var fullTank = document.getElementById('fullTank').checked;
+      var catatan = document.getElementById('catatan').value;
+      var errEl = document.getElementById('errorMsg');
+      var btn = document.getElementById('btnSimpan');
+      errEl.style.display = 'none';
+
+      if (!total || parseFloat(total) <= 0) {
+        errEl.textContent = 'Isi total bayarnya dulu ya';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var payload = { jenis: 'bensin', kendaraan: kendaraanDipilih, total: total, liter: liter, odometer: odometer, fullTank: fullTank, catatan: catatan };
+
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(tampilkanKonfirmasi)
+        .catch(tampilkanKonfirmasi);
+
+      function tampilkanKonfirmasi() {
+        var detail = [rp(parseFloat(total))];
+        if (liter) detail.push(liter + ' L');
+        if (odometer) detail.push(parseFloat(odometer).toLocaleString('id-ID') + ' km');
+        document.getElementById('konfirmasiTeks').textContent = kendaraanDipilih + ' tersimpan!';
+        document.getElementById('konfirmasiDetail').textContent = detail.join(' · ');
+        document.getElementById('formCard').style.display = 'none';
+        document.getElementById('konfirmasiCard').style.display = 'block';
+        // tampilkan langsung di riwayat tanpa nunggu sheet
+        semuaData.push({ waktu: new Date(), kendaraan: kendaraanDipilih, total: parseFloat(total),
+          liter: liter ? parseFloat(liter) : null, odometer: odometer ? parseFloat(odometer) : null,
+          fullTank: fullTank, catatan: catatan });
+        render();
+      }
+    }
+
+    function isiLagi() {
+      document.getElementById('konfirmasiCard').style.display = 'none';
+      document.getElementById('formCard').style.display = 'block';
+      ['total', 'liter', 'odometer', 'catatan'].forEach(function(id) { document.getElementById(id).value = ''; });
+      document.getElementById('fullTank').checked = false;
+      document.getElementById('btnSimpan').disabled = false;
+      document.getElementById('btnSimpan').textContent = 'Simpan';
+      updateHint();
+    }
+
+    pilihKendaraan(kendaraanDipilih);
+    muatData()
+      .then(function() { render(); updateHint(); })
+      .catch(function() {
+        document.getElementById('riwayat').innerHTML = '<div class="kosong">Gagal memuat riwayat (tetap bisa isi form).</div>';
+      });
+  </script>
+</body>
+</html>
