@@ -1,188 +1,316 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#f7f4f0">
   <title>Pengajuan Belanja</title>
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      width: 100%;
-      font-family: -apple-system, sans-serif;
-      color: #4a4a4a;
-      background: #fdf6f0;
+    :root {
+      --bg: #f7f4f0; --card: #ffffff; --soft: #f1f5f9; --line: #e2e8f0;
+      --text: #1e293b; --ink: #0f172a; --muted: #64748b; --mid: #334155; --brand: #0f172a;
+      --green: #15803d; --green-soft: #dcfce7; --green-ink: #166534; --orange: #c2410c; --red: #dc2626;
+      --tinggi: #e2553f; --sedang: #d99a1e; --rendah: #3b82c4;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     }
-    .wrap { max-width: 440px; margin: 0 auto; padding: 28px 16px 40px; }
-    h2 { margin: 0 0 4px; color: #5b7c8a; }
-    .sub { color: #a89b93; font-size: 13px; margin-bottom: 16px; line-height: 1.4; }
-    .kembali { font-size: 14px; color: #5b7c8a; text-decoration: none; font-weight: 600; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; width: 100%; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text); background: var(--bg); }
+    body.terkunci { overflow: hidden; }
+    button { font-family: inherit; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+    button, .tekan { transition: transform 140ms var(--ease-out), background-color 160ms ease, opacity 160ms ease; }
+    button:active:not(:disabled), .tekan:active { transform: scale(0.97); }
+    button:disabled { cursor: default; }
 
-    .card { background: white; border-radius: 18px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 14px; }
+    .wrap { max-width: 440px; margin: 0 auto; padding: 24px 16px calc(40px + env(safe-area-inset-bottom)); }
+    .kembali { display: inline-block; font-size: 14px; color: var(--mid); text-decoration: none; font-weight: 700; padding: 6px 0; }
+    h2 { margin: 6px 0 4px; color: var(--ink); font-size: 23px; font-weight: 800; letter-spacing: -0.01em; }
 
-    .bulan { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .bulan button { background: white; border: none; border-radius: 12px; width: 40px; height: 40px; font-size: 18px; color: #5b7c8a; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    /* status sinkron */
+    .sinkron { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--green-ink); min-height: 30px; margin-bottom: 10px; }
+    .sinkron .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex: none; transition: background-color 200ms ease; }
+    .sinkron[data-state="muat"] .dot, .sinkron[data-state="simpan"] .dot { background: var(--sedang); animation: denyut 1s ease-in-out infinite; }
+    .sinkron[data-state="gagal"] .dot { background: var(--red); }
+    .sinkron[data-state="muat"], .sinkron[data-state="simpan"] { color: #a16207; }
+    .sinkron[data-state="gagal"] .teks { color: var(--red); }
+    .sinkron .refresh { margin-left: auto; background: none; border: none; color: var(--ink); font-size: 13px; font-weight: 700; padding: 6px 4px; }
+    .sinkron .refresh .ikon { display: inline-block; }
+    .sinkron[data-state="muat"] .refresh .ikon { animation: putar 700ms linear infinite; }
+    @keyframes denyut { 50% { opacity: 0.35; } }
+    @keyframes putar { to { transform: rotate(360deg); } }
+
+    .card { background: var(--card); border-radius: 18px; padding: 16px; border: 1px solid #ece7e1; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 14px; }
+
+    .bulan { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .bulan button { background: var(--card); border: 1px solid var(--line); border-radius: 12px; width: 44px; height: 44px; font-size: 20px; font-weight: 700; color: var(--ink); }
     .bulan button:disabled { opacity: 0.3; }
-    .bulan .nama { font-weight: 700; font-size: 17px; color: #5b7c8a; }
+    .bulan .nama { font-weight: 800; font-size: 17px; color: var(--ink); text-align: center; }
+    .bulan .nama small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 1px; }
 
     .stat-row { display: flex; gap: 8px; }
-    .stat { flex: 1; background: #f5f0ea; border-radius: 14px; padding: 10px 8px; text-align: center; min-width: 0; }
-    .stat .angka { font-size: 15px; font-weight: 700; color: #5b7c8a; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .stat .label { font-size: 11px; color: #a89b93; margin-top: 2px; }
-    .stat.belum .angka { color: #c0784f; }
-    .stat.sudah .angka { color: #5f9a7a; }
-    .progress { height: 8px; background: #f5f0ea; border-radius: 99px; margin-top: 14px; overflow: hidden; }
-    .progress div { height: 100%; background: #8fc1a5; border-radius: 99px; transition: width 0.3s; }
-    .progress-ket { display: flex; justify-content: space-between; font-size: 12px; color: #a89b93; margin-top: 6px; }
+    .stat { flex: 1; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 14px; padding: 10px 6px; text-align: center; min-width: 0; }
+    .stat .angka { font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .stat .label { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .stat.belum .angka { color: var(--orange); }
+    .stat.sudah .angka { color: var(--green); }
+    .progress { height: 8px; background: #e2e8f0; border-radius: 99px; margin-top: 14px; overflow: hidden; }
+    .progress div { height: 100%; width: 100%; background: #16a34a; border-radius: 99px; transform-origin: left; transform: scaleX(0); transition: transform 400ms var(--ease-out); }
+    .progress-ket { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 6px; }
 
-    button.utama { width: 100%; padding: 15px; font-size: 16px; font-weight: 700; background: #f4b8ab; color: white; border: none; border-radius: 14px; box-shadow: 0 3px 8px rgba(244,184,171,0.4); margin-bottom: 14px; }
+    button.utama { width: 100%; padding: 16px; font-size: 16px; font-weight: 700; background: var(--ink); color: #fff; border: none; border-radius: 14px; box-shadow: 0 4px 12px rgba(15,23,42,0.22); margin-bottom: 16px; }
 
-    #formCard { display: none; }
-    label { display: block; font-weight: 600; margin-top: 14px; margin-bottom: 6px; color: #6b6b6b; font-size: 14px; }
-    label:first-child { margin-top: 0; }
-    input, textarea { width: 100%; padding: 12px 14px; font-size: 16px; border: 1.5px solid #eee2d8; border-radius: 12px; background: #fffdfb; color: #4a4a4a; font-family: inherit; }
-    input:focus, textarea:focus { outline: none; border-color: #a8cdd7; }
-    .toggle { display: flex; gap: 8px; }
-    .toggle button { flex: 1; background: #f5f0ea; color: #9a8f83; font-weight: 700; padding: 12px 6px; border: none; border-radius: 12px; font-size: 14px; }
-    .toggle button.active.Tinggi { background: #e8907c; color: white; }
-    .toggle button.active.Sedang { background: #e9b96e; color: white; }
-    .toggle button.active.Rendah { background: #8fb8c6; color: white; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chips button { background: #f5f0ea; color: #7a7268; border: none; border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
-    .chips button.active { background: #5b7c8a; color: white; }
-    .form-aksi { display: flex; gap: 8px; margin-top: 18px; }
-    .form-aksi button { flex: 1; padding: 14px; font-size: 15px; font-weight: 700; border: none; border-radius: 12px; }
-    .btn-simpan { background: #a8cdd7; color: white; }
-    .btn-batal { background: #f5f0ea; color: #7a7268; }
-    #errorMsg { color: #e07856; font-size: 14px; text-align: center; margin-top: 10px; display: none; }
+    .tabs { display: flex; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .tabs button { flex: 1; background: transparent; border: none; padding: 12px 4px; font-size: 15px; font-weight: 700; color: var(--muted); border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+    .tabs button:active { transform: none; }
+    .tabs button.active { color: var(--ink); border-bottom-color: var(--ink); }
+    .tabs .jml { display: inline-block; background: #e2e8f0; color: var(--mid); border-radius: 99px; padding: 1px 7px; font-size: 12px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+    .tabs button.active .jml { background: var(--ink); color: #fff; }
 
-    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-    .tabs button { flex: 1; background: transparent; border: none; padding: 10px 4px; font-size: 14px; font-weight: 700; color: #a89b93; border-bottom: 2.5px solid transparent; }
-    .tabs button.active { color: #5b7c8a; border-bottom-color: #5b7c8a; }
-    .tabs .jml { display: inline-block; background: #f5f0ea; border-radius: 99px; padding: 1px 7px; font-size: 12px; margin-left: 4px; }
+    .grup { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin: 16px 4px 8px; }
+    .grup.Tinggi { color: #c2412d; } .grup.Sedang { color: #a16207; } .grup.Rendah { color: #1d6fa5; } .grup.abu { color: var(--muted); }
 
-    .grup { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 4px 8px; }
-    .grup.Tinggi { color: #d47a66; } .grup.Sedang { color: #c99a4e; } .grup.Rendah { color: #6f9fb0; } .grup.abu { color: #a89b93; }
-    .item { background: white; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); border-left: 4px solid #eee; }
-    .item.Tinggi { border-left-color: #e8907c; } .item.Sedang { border-left-color: #e9b96e; } .item.Rendah { border-left-color: #8fb8c6; }
-    .item.selesai { border-left-color: #8fc1a5; } .item.batal { border-left-color: #d5ccc3; opacity: 0.7; }
+    .item { position: relative; background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid #ece7e1; border-left: 4px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+      transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), background-color 600ms ease; }
+    .item.Tinggi { border-left-color: var(--tinggi); } .item.Sedang { border-left-color: var(--sedang); } .item.Rendah { border-left-color: var(--rendah); }
+    .item.selesai { border-left-color: #16a34a; } .item.batal { border-left-color: #cbd5e1; }
+    .item.batal .nama, .item.batal .harga { color: var(--muted); }
+    .item.keluar { opacity: 0; transform: translateX(28px) scale(0.98); }
+    .item.sorot { background-color: #fef9c3; }
+    .item.baru { animation: masuk 280ms var(--ease-out); }
+    @keyframes masuk { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
     .item .atas { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-    .item .nama { font-weight: 700; font-size: 15px; color: #4a4a4a; word-break: break-word; }
-    .item .harga { font-weight: 700; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .item .meta { font-size: 12px; color: #a89b93; margin-top: 4px; line-height: 1.5; }
-    .item .meta a { color: #5b7c8a; }
-    .badge { display: inline-block; background: #fdf0ec; color: #c0784f; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; margin-left: 2px; }
+    .item .nama { font-weight: 700; font-size: 15.5px; color: var(--ink); word-break: break-word; }
+    .item .harga { font-weight: 800; font-size: 14.5px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .item .meta { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-top: 4px; line-height: 1.55; }
+    .item .meta a { color: #1d4ed8; font-weight: 700; text-decoration: none; }
+    .badge { display: inline-block; background: #ffedd5; color: var(--orange); border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 700; }
     .item .aksi { display: flex; gap: 6px; margin-top: 10px; }
-    .item .aksi button { border: none; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 700; }
-    .btn-beli { background: #e3f1e8; color: #4f8a69; flex: 1; }
-    .btn-kecil { background: #f5f0ea; color: #7a7268; }
-    .menu { display: none; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #eee2d8; }
-    .menu.buka { display: flex; }
-    .menu button { border: none; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 700; background: #f5f0ea; color: #7a7268; }
-    .menu button.merah { color: #d0654c; }
-    .kosong { text-align: center; color: #a89b93; font-size: 14px; padding: 24px 10px; }
+    .item .aksi button { border: none; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; }
+    .btn-beli { background: var(--green-soft); color: var(--green-ink); flex: 1; }
+    .btn-kecil { background: var(--soft); color: var(--mid); border: 1px solid var(--line) !important; }
+    .item .simpan-label { display: none; position: absolute; top: 12px; right: 14px; font-size: 11px; color: var(--muted); font-weight: 600; background: var(--card); padding-left: 6px; }
+    .item.pending .simpan-label { display: block; }
+    .item.pending .harga { visibility: hidden; }
+    .item.pending .aksi button { opacity: 0.5; pointer-events: none; }
 
-    .bawah { display: flex; gap: 8px; margin-top: 16px; }
-    .bawah button { flex: 1; padding: 13px 8px; border: none; border-radius: 12px; font-size: 14px; font-weight: 700; }
-    .btn-wa { background: #5f9a7a; color: white; }
-    .btn-info { background: white; color: #5b7c8a; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .kosong { text-align: center; color: var(--muted); font-size: 14px; padding: 28px 10px; line-height: 1.5; }
+    .kosong .ikon { font-size: 30px; margin-bottom: 6px; }
+    .kosong button { margin-top: 12px; background: var(--ink); color: #fff; border: none; border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: 14px; }
 
-    #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #4a4a4a; color: white; padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20; max-width: 90%; text-align: center; }
-    #toast.tampil { opacity: 1; }
+    /* skeleton */
+    .sk { background: linear-gradient(90deg, #f3ece5 0%, #faf6f2 50%, #f3ece5 100%); background-size: 200% 100%; animation: kilau 1.2s linear infinite; border-radius: 8px; }
+    @keyframes kilau { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .sk-item { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+    .sk-garis { height: 12px; margin-bottom: 8px; }
 
-    /* ===== mode infografis ===== */
-    #infografis { display: none; position: fixed; inset: 0; background: #fdf6f0; overflow-y: auto; z-index: 10; }
-    #infografis.tampil { display: block; }
-    .ig { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px; }
+    .bawah { display: flex; gap: 8px; margin-top: 18px; }
+    .bawah button { flex: 1; padding: 14px 8px; border: none; border-radius: 12px; font-size: 14px; font-weight: 700; }
+    .btn-wa { background: var(--green); color: white; }
+    .btn-wa.ok { background: #166534; }
+    .btn-info { background: var(--card); color: var(--ink); border: 1.5px solid #cbd5e1 !important; }
+
+    /* toast */
+    #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 40; width: calc(100% - 32px); max-width: 408px;
+      display: flex; align-items: center; gap: 10px; background: #3f3b38; color: white; padding: 12px 12px 12px 16px; border-radius: 14px; font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.18); opacity: 0; transform: translate(-50%, 16px); pointer-events: none;
+      transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-out); }
+    #toast.tampil { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    #toast .pesan { flex: 1; line-height: 1.35; }
+    #toast.gagal { background: #8f3f2f; }
+    #toast button { background: rgba(255,255,255,0.14); color: #ffe2c8; border: none; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+
+    /* bottom sheet */
+    .lapisan { position: fixed; inset: 0; background: rgba(40,32,28,0.38); z-index: 30; opacity: 0; pointer-events: none; transition: opacity 220ms ease; }
+    .lapisan.buka { opacity: 1; pointer-events: auto; }
+    .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; margin: 0 auto; max-width: 480px; max-height: 90vh; overflow-y: auto; overscroll-behavior: contain;
+      background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+      transform: translateY(100%); transition: transform 320ms var(--ease-drawer); visibility: hidden; }
+    .sheet.buka { transform: translateY(0); visibility: visible; }
+    .sheet.tutup-anim { visibility: visible; }
+    .sheet .pegangan { width: 40px; height: 5px; border-radius: 99px; background: var(--line); margin: 0 auto 12px; }
+    .sheet h3 { margin: 0 0 4px; font-size: 19px; font-weight: 800; color: var(--ink); }
+    .sheet .ket { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.45; }
+    .sheet label { display: block; font-weight: 700; margin: 14px 0 6px; color: var(--mid); font-size: 14px; }
+    .sheet input, .sheet textarea { width: 100%; padding: 13px 14px; font-size: 16px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 600; font-family: inherit; transition: border-color 160ms ease; }
+    .sheet input:focus, .sheet textarea:focus { outline: none; border-color: var(--ink); }
+    .input-rp { position: relative; }
+    .input-rp span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+    .input-rp input { padding-left: 42px; font-variant-numeric: tabular-nums; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .toggle { display: flex; gap: 8px; }
+    .toggle button { flex: 1; background: var(--soft); color: var(--mid); border: 1px solid var(--line) !important; font-weight: 700; padding: 12px 6px; border: none; border-radius: 12px; font-size: 14px; }
+    .toggle button.active.Tinggi { background: var(--tinggi); color: #fff; border-color: var(--tinggi) !important; }
+    .toggle button.active.Sedang { background: var(--sedang); color: #fff; border-color: var(--sedang) !important; }
+    .toggle button.active.Rendah { background: var(--rendah); color: #fff; border-color: var(--rendah) !important; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { background: var(--soft); color: var(--mid); border: 1px solid var(--line); border-radius: 999px; padding: 9px 13px; font-size: 13px; font-weight: 600; }
+    .chips button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .sheet-aksi { display: flex; gap: 8px; margin-top: 20px; }
+    .sheet-aksi button { flex: 1; padding: 15px; font-size: 15px; font-weight: 700; border: none; border-radius: 12px; }
+    .btn-sekunder { background: #fff; color: var(--mid); border: 1.5px solid #cbd5e1 !important; }
+    .btn-primer { background: var(--ink); color: #fff; }
+    .btn-primer:disabled { background: #94a3b8; color: #fff; }
+    .btn-hijau { background: var(--green); color: #fff; }
+    .btn-merah { background: var(--red); color: white; }
+    .err { color: #e07856; font-size: 13px; margin-top: 8px; min-height: 0; }
+
+    .menu-list button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 14px 4px; font-size: 15px; font-weight: 700; color: var(--ink); border-bottom: 1px solid var(--soft); text-align: left; }
+    .menu-list button:last-child { border-bottom: none; }
+    .menu-list button .i { width: 26px; text-align: center; font-size: 17px; }
+    .menu-list button.merah { color: var(--red); }
+    .menu-sub { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 14px 0 8px; }
+
+    /* infografis */
+    #infografis { position: fixed; inset: 0; background: var(--bg); overflow-y: auto; z-index: 35; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+    #infografis.tampil { opacity: 1; pointer-events: auto; }
+    .ig { max-width: 440px; margin: 0 auto; padding: 20px 16px calc(40px + env(safe-area-inset-bottom)); }
     .ig-kertas { background: white; border-radius: 22px; padding: 22px 20px; box-shadow: 0 4px 18px rgba(0,0,0,0.06); }
     .ig-judul { text-align: center; }
-    .ig-judul .kecil { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #a89b93; font-weight: 700; }
-    .ig-judul .besar { font-size: 22px; font-weight: 800; color: #5b7c8a; margin-top: 4px; }
+    .ig-judul .kecil { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .ig-judul .besar { font-size: 23px; font-weight: 800; color: var(--ink); margin-top: 4px; }
     .ig-angka { display: flex; gap: 10px; margin: 18px 0 6px; }
     .ig-angka > div { flex: 1; border-radius: 16px; padding: 14px 10px; text-align: center; }
     .ig-angka .b { background: #fdf0ec; } .ig-angka .s { background: #e9f4ed; }
     .ig-angka .n { font-size: 26px; font-weight: 800; }
-    .ig-angka .b .n { color: #c0784f; } .ig-angka .s .n { color: #4f8a69; }
-    .ig-angka .rp { font-size: 13px; font-weight: 700; color: #7a7268; margin-top: 2px; }
-    .ig-angka .l { font-size: 11px; color: #a89b93; margin-top: 2px; }
-    .ig h4 { margin: 20px 0 8px; font-size: 13px; color: #7a7268; text-transform: uppercase; letter-spacing: 0.04em; }
-    .ig-baris { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f5f0ea; font-size: 14px; }
+    .ig-angka .b .n { color: var(--orange); } .ig-angka .s .n { color: #4f8a69; }
+    .ig-angka .rp { font-size: 13px; font-weight: 700; color: var(--mid); margin-top: 2px; }
+    .ig-angka .l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .ig h4 { margin: 20px 0 8px; font-size: 13px; color: var(--mid); text-transform: uppercase; letter-spacing: 0.04em; }
+    .ig-baris { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--soft); font-size: 14px; }
     .ig-baris:last-child { border-bottom: none; }
-    .ig-baris .kiri small { display: block; font-size: 11px; color: #a89b93; margin-top: 1px; }
+    .ig-baris .kiri small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
     .ig-baris .kanan { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-    .dot.Tinggi { background: #e8907c; } .dot.Sedang { background: #e9b96e; } .dot.Rendah { background: #8fb8c6; }
+    .dot-p { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    .dot-p.Tinggi { background: var(--tinggi); } .dot-p.Sedang { background: var(--sedang); } .dot-p.Rendah { background: var(--rendah); }
     .ig-kaki { text-align: center; font-size: 11px; color: #c0b6ad; margin-top: 18px; }
     .ig-tombol { display: flex; gap: 8px; margin-top: 14px; }
-    .ig-tombol button { flex: 1; padding: 13px; border: none; border-radius: 12px; font-weight: 700; font-size: 14px; background: white; color: #5b7c8a; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .ig-tombol button { flex: 1; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-weight: 700; font-size: 14px; background: white; color: var(--ink); }
 
+    @media (prefers-reduced-motion: reduce) {
+      .item, .sheet, #toast, .progress div { transition-duration: 1ms !important; }
+      .item.baru, .sk, .sinkron .dot, .sinkron .refresh .ikon { animation: none !important; }
+      .item.keluar { transform: none; }
+    }
     @media print {
-      body > .wrap, #toast, .ig-tombol { display: none !important; }
-      #infografis { position: static; display: block !important; background: white; }
+      body > .wrap, #toast, .ig-tombol, .lapisan, .sheet { display: none !important; }
+      #infografis { position: static; opacity: 1; background: white; }
       .ig-kertas { box-shadow: none; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div style="margin-bottom:14px;"><a class="kembali" href="index.html">← Menu utama</a></div>
+    <a class="kembali" href="index.html">← Menu utama</a>
     <h2>🛍️ Pengajuan Belanja</h2>
-    <div class="sub">Selain kebutuhan pokok. Yang belum kebeli otomatis lanjut ke bulan depan, yang sudah kebeli keluar dari daftar.</div>
-
-    <div class="bulan">
-      <button id="btnPrev" onclick="geserBulan(-1)">‹</button>
-      <div class="nama" id="namaBulan">–</div>
-      <button id="btnNext" onclick="geserBulan(1)">›</button>
+    <div class="sinkron" id="sinkron" data-state="muat">
+      <span class="dot"></span><span class="teks" id="sinkronTeks">Memuat daftar…</span>
+      <button class="refresh" onclick="muatUlang(true)" aria-label="Muat ulang"><span class="ikon">↻</span> Muat ulang</button>
     </div>
 
-    <div class="card">
+    <div class="bulan">
+      <button id="btnPrev" onclick="geserBulan(-1)" aria-label="Bulan sebelumnya">‹</button>
+      <div class="nama"><span id="namaBulan">–</span><small id="ketBulan">&nbsp;</small></div>
+      <button id="btnNext" onclick="geserBulan(1)" aria-label="Bulan berikutnya">›</button>
+    </div>
+
+    <div class="card" id="ringkasan">
       <div class="stat-row">
         <div class="stat belum"><div class="angka" id="sBelumRp">–</div><div class="label" id="sBelumN">belum terbeli</div></div>
         <div class="stat sudah"><div class="angka" id="sSudahRp">–</div><div class="label" id="sSudahN">terbeli</div></div>
         <div class="stat"><div class="angka" id="sLanjut">–</div><div class="label">lanjutan</div></div>
       </div>
-      <div class="progress"><div id="progressBar" style="width:0%"></div></div>
-      <div class="progress-ket"><span id="progressTeks">–</span><span id="progressPersen"></span></div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="progress-ket"><span id="progressTeks">&nbsp;</span><span id="progressPersen"></span></div>
     </div>
 
-    <button class="utama" id="btnAjukan" onclick="bukaForm()">+ Ajukan barang</button>
+    <button class="utama" onclick="bukaForm()">+ Ajukan barang</button>
 
-    <div class="card" id="formCard">
-      <label>Nama barang</label>
-      <input id="fNama" placeholder="misal: rak sepatu">
-
-      <label>Perkiraan harga (Rp)</label>
-      <input id="fEstimasi" type="number" inputmode="numeric" placeholder="misal: 150000">
-
-      <label>Prioritas</label>
-      <div class="toggle" id="fPrioritas"></div>
-
-      <label>Kategori</label>
-      <div class="chips" id="fKategori"></div>
-
-      <label>Catatan / link toko (opsional)</label>
-      <textarea id="fCatatan" rows="2" placeholder="alasan, ukuran, warna, atau link Shopee/Tokopedia"></textarea>
-
-      <div class="form-aksi">
-        <button class="btn-batal" onclick="tutupForm()">Batal</button>
-        <button class="btn-simpan" id="btnSimpan" onclick="ajukan()">Ajukan</button>
-      </div>
-      <div id="errorMsg"></div>
+    <div class="tabs" role="tablist">
+      <button id="tabBelum" class="active" role="tab" onclick="pilihTab('belum')">Belum terbeli<span class="jml" id="jBelum">0</span></button>
+      <button id="tabSudah" role="tab" onclick="pilihTab('sudah')">Terbeli<span class="jml" id="jSudah">0</span></button>
     </div>
-
-    <div class="tabs">
-      <button id="tabBelum" class="active" onclick="pilihTab('belum')">Belum terbeli<span class="jml" id="jBelum">0</span></button>
-      <button id="tabSudah" onclick="pilihTab('sudah')">Terbeli<span class="jml" id="jSudah">0</span></button>
+    <div id="daftar">
+      <div class="sk-item"><div class="sk sk-garis" style="width:55%"></div><div class="sk sk-garis" style="width:35%;margin:0"></div></div>
+      <div class="sk-item"><div class="sk sk-garis" style="width:70%"></div><div class="sk sk-garis" style="width:40%;margin:0"></div></div>
+      <div class="sk-item"><div class="sk sk-garis" style="width:45%"></div><div class="sk sk-garis" style="width:30%;margin:0"></div></div>
     </div>
-    <div id="daftar"><div class="kosong">Memuat...</div></div>
 
     <div class="bawah">
-      <button class="btn-wa" onclick="salinWA()">Salin ringkasan WA</button>
+      <button class="btn-wa" id="btnWA" onclick="salinWA()">Salin ringkasan WA</button>
       <button class="btn-info" onclick="bukaInfografis()">Mode infografis</button>
     </div>
   </div>
 
-  <div id="infografis"><div class="ig">
+  <!-- sheet: form ajukan / edit -->
+  <div class="lapisan" id="lapisan" onclick="tutupSheet()"></div>
+  <div class="sheet" id="sheetForm" role="dialog" aria-modal="true" aria-labelledby="formJudul">
+    <div class="pegangan"></div>
+    <h3 id="formJudul">Ajukan barang</h3>
+    <div class="ket" id="formKet">Yang belum kebeli bulan ini otomatis lanjut ke bulan depan.</div>
+
+    <label for="fNama">Nama barang</label>
+    <input id="fNama" placeholder="misal: panci presto" autocomplete="off" enterkeyhint="next">
+
+    <label for="fEstimasi">Perkiraan harga</label>
+    <div class="input-rp"><span>Rp</span><input id="fEstimasi" inputmode="numeric" placeholder="0" autocomplete="off" enterkeyhint="next"></div>
+
+    <label>Prioritas</label>
+    <div class="toggle" id="fPrioritas"></div>
+
+    <label>Kategori</label>
+    <div class="chips" id="fKategori"></div>
+
+    <label for="fCatatan">Catatan / link toko <span style="color:var(--muted);font-weight:500">(opsional)</span></label>
+    <textarea id="fCatatan" rows="2" placeholder="alasan, ukuran, warna, atau link Shopee/Tokopedia"></textarea>
+
+    <div class="err" id="formErr"></div>
+    <div class="sheet-aksi">
+      <button class="btn-sekunder" onclick="tutupSheet()">Batal</button>
+      <button class="btn-primer" id="btnSimpan" onclick="simpanForm()" disabled>Ajukan</button>
+    </div>
+  </div>
+
+  <!-- sheet: tandai terbeli -->
+  <div class="sheet" id="sheetBeli" role="dialog" aria-modal="true">
+    <div class="pegangan"></div>
+    <h3>Tandai sudah terbeli</h3>
+    <div class="ket" id="beliKet"></div>
+    <label for="bHarga">Harga asli</label>
+    <div class="input-rp"><span>Rp</span><input id="bHarga" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
+    <div class="hint" id="beliHint">&nbsp;</div>
+    <div class="sheet-aksi">
+      <button class="btn-sekunder" onclick="tutupSheet()">Batal</button>
+      <button class="btn-hijau" onclick="konfirmasiBeli()">✓ Sudah terbeli</button>
+    </div>
+  </div>
+
+  <!-- sheet: menu ubah -->
+  <div class="sheet" id="sheetMenu" role="dialog" aria-modal="true">
+    <div class="pegangan"></div>
+    <h3 id="menuJudul"></h3>
+    <div class="ket" id="menuKet"></div>
+    <div class="menu-sub">Prioritas</div>
+    <div class="toggle" id="menuPrioritas"></div>
+    <div class="menu-sub">Lainnya</div>
+    <div class="menu-list">
+      <button onclick="menuEdit()"><span class="i">✏️</span>Edit nama, harga, catatan</button>
+      <button onclick="menuBatal()"><span class="i">⊘</span>Batalkan pengajuan</button>
+      <button class="merah" onclick="menuHapus()"><span class="i">🗑</span>Hapus (salah input)</button>
+    </div>
+  </div>
+
+  <!-- sheet: konfirmasi hapus -->
+  <div class="sheet" id="sheetHapus" role="dialog" aria-modal="true">
+    <div class="pegangan"></div>
+    <h3>Hapus barang ini?</h3>
+    <div class="ket" id="hapusKet"></div>
+    <div class="sheet-aksi">
+      <button class="btn-sekunder" onclick="tutupSheet()">Jangan</button>
+      <button class="btn-merah" onclick="konfirmasiHapus()">Hapus</button>
+    </div>
+  </div>
+
+  <div id="infografis" aria-hidden="true"><div class="ig">
     <div class="ig-kertas" id="igIsi"></div>
     <div class="ig-tombol">
       <button onclick="tutupInfografis()">← Kembali</button>
@@ -190,7 +318,7 @@
     </div>
   </div></div>
 
-  <div id="toast"></div>
+  <div id="toast" role="status" aria-live="polite"><span class="pesan" id="toastPesan"></span><button id="toastAksi" style="display:none"></button></div>
 
   <script>
     var SHEET_ID = '1aBhGNP7LP9D0Ig38mA1HVwYiEwAhL07UO6Zp792h40A';
@@ -200,13 +328,20 @@
     var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
     var semua = [];
+    var sudahMuat = false;
     var bulanKini = kunci(new Date());
     var bulanDipilih = bulanKini;
     var tab = 'belum';
-    var form = { prioritas: 'Sedang', kategori: 'Rumah' };
-    var editId = null; // terisi kalau form lagi dipakai buat edit barang
+    // Catatan: jangan pakai nama "form" untuk variabel yang dibaca dari atribut onclick:
+    // di onclick, "form" dibaca browser sebagai elemen <form> pemilik tombol.
+    var isian = { prioritas: 'Sedang', kategori: 'Rumah' };
+    var editId = null, beliId = null, menuId = null;
+    var pending = {};          // id -> jumlah permintaan yang belum dijawab server
+    var antrean = Promise.resolve();
+    var jumlahProses = 0, terakhirTulis = 0, terakhirMuat = 0, adaGagal = false;
 
     // ---------- util ----------
+    function $(id) { return document.getElementById(id); }
     function kunci(d) { return d.getFullYear() * 12 + d.getMonth(); }
     function labelBulan(k) { return NAMA_BULAN[k % 12] + ' ' + Math.floor(k / 12); }
     function labelBulanPendek(k) { return NAMA_BULAN[k % 12].slice(0, 3) + ' ' + Math.floor(k / 12); }
@@ -217,31 +352,61 @@
       return 'Rp ' + Math.round(n || 0);
     }
     function tglPendek(d) { return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); }
+    function jam(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function nilai(c) { return c && c.v !== null && c.v !== undefined && c.v !== '' ? c.v : null; }
     function parseTanggal(raw) {
       var m = raw && /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
       return m ? new Date(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]) : null;
     }
-    function toast(teks) {
-      var el = document.getElementById('toast');
-      el.textContent = teks;
-      el.className = 'tampil';
-      clearTimeout(toast.t);
-      toast.t = setTimeout(function() { el.className = ''; }, 2400);
-    }
     function idBaru() { return Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5); }
     function rankPrioritas(p) { var i = PRIORITAS.indexOf(p); return i < 0 ? 1 : i; }
+    function cari(id) { for (var i = 0; i < semua.length; i++) if (semua[i].id === id) return semua[i]; return null; }
+    function getar() { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }
+    function angkaDari(s) { var d = String(s || '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : null; }
+    function formatRibuan(el) {
+      var n = angkaDari(el.value);
+      el.value = n == null ? '' : n.toLocaleString('id-ID');
+    }
+
+    // ---------- toast ----------
+    var toastTimer;
+    function toast(teks, opsi) {
+      opsi = opsi || {};
+      var el = $('toast'), aksi = $('toastAksi');
+      $('toastPesan').textContent = teks;
+      el.className = 'tampil' + (opsi.gagal ? ' gagal' : '');
+      if (opsi.aksi) {
+        aksi.textContent = opsi.aksi;
+        aksi.style.display = '';
+        aksi.onclick = function() { sembunyiToast(); opsi.onAksi(); };
+      } else {
+        aksi.style.display = 'none';
+        aksi.onclick = null;
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(sembunyiToast, opsi.lama || (opsi.aksi ? 5000 : 2400));
+    }
+    function sembunyiToast() { $('toast').className = $('toast').className.replace('tampil', '').trim(); }
+
+    // ---------- status sinkron ----------
+    function setSinkron(state, teks) {
+      $('sinkron').setAttribute('data-state', state);
+      $('sinkronTeks').textContent = teks;
+    }
+    function perbaruiSinkron() {
+      if (jumlahProses > 0) return setSinkron('simpan', 'Menyimpan…');
+      if (adaGagal) return setSinkron('gagal', 'Ada yang gagal tersimpan. Muat ulang untuk cek.');
+      if (terakhirMuat) setSinkron('ok', 'Tersimpan · diperbarui ' + jam(new Date(terakhirMuat > terakhirTulis ? terakhirMuat : terakhirTulis)));
+    }
 
     // ---------- logika bulan ----------
-    // Barang aktif di bulan M: diajukan paling lambat bulan M, dan belum selesai sampai akhir bulan M.
     function aktifDi(it, M) {
       return kunci(it.diajukan) <= M && (it.status === 'Belum' || (it.selesai && kunci(it.selesai) > M));
     }
     function terbeliDi(it, M) { return it.status === 'Terbeli' && it.selesai && kunci(it.selesai) === M; }
     function batalDi(it, M) { return it.status === 'Batal' && it.selesai && kunci(it.selesai) === M; }
     function urutAktif(a, b) { return rankPrioritas(a.prioritas) - rankPrioritas(b.prioritas) || a.diajukan - b.diajukan; }
-
     function hitung(M) {
       var aktif = semua.filter(function(it) { return aktifDi(it, M); }).sort(urutAktif);
       var terbeli = semua.filter(function(it) { return terbeliDi(it, M); }).sort(function(a, b) { return b.selesai - a.selesai; });
@@ -259,8 +424,8 @@
       var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=Data_Belanja&_=' + Date.now();
       return fetch(url).then(function(r) { return r.text(); }).then(function(text) {
         var json = JSON.parse(text.substring(text.indexOf('(') + 1, text.lastIndexOf(')')));
-        if (json.status === 'error') { semua = []; return; }
-        semua = json.table.rows.map(function(r) {
+        if (json.status === 'error') return [];
+        return json.table.rows.map(function(r) {
           var c = r.c;
           return {
             id: nilai(c[0]) != null ? String(nilai(c[0])) : null,
@@ -278,156 +443,278 @@
       });
     }
 
-    function kirim(payload, pesanOk) {
-      payload.jenis = 'belanja';
-      return fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      })
-        .then(function(r) { return r.json(); })
-        .then(function(res) {
-          if (res.status === 'error') toast('Gagal: ' + res.pesan);
-          else if (pesanOk) toast(pesanOk);
-        })
-        .catch(function() { toast('Belum yakin tersimpan, cek sinyal lalu muat ulang'); });
+    // Ambil ulang dari spreadsheet. Dilewati kalau masih ada yang lagi disimpan,
+    // atau baru saja menulis (spreadsheet butuh beberapa detik untuk menampilkan perubahan).
+    function muatUlang(manual) {
+      if (jumlahProses > 0) { if (manual) toast('Tunggu sebentar, masih menyimpan…'); return Promise.resolve(); }
+      if (!manual && Date.now() - terakhirTulis < 8000) return Promise.resolve();
+      setSinkron('muat', sudahMuat ? 'Memeriksa perubahan…' : 'Memuat daftar…');
+      return muat().then(function(data) {
+        if (jumlahProses > 0) return; // ada aksi baru selama memuat; jangan timpa
+        semua = data;
+        sudahMuat = true;
+        adaGagal = false;
+        terakhirMuat = Date.now();
+        render();
+        perbaruiSinkron();
+      }).catch(function() {
+        setSinkron('gagal', sudahMuat ? 'Gagal memeriksa perubahan. Cek sinyal.' : 'Gagal memuat. Cek sinyal lalu muat ulang.');
+        if (!sudahMuat) $('daftar').innerHTML = '<div class="kosong"><div class="ikon">📶</div>Daftar belum bisa dimuat.<br><button onclick="muatUlang(true)">Coba lagi</button></div>';
+      });
     }
 
-    function cari(id) { for (var i = 0; i < semua.length; i++) if (semua[i].id === id) return semua[i]; return null; }
+    // Kirim ke Apps Script satu per satu (berurutan), supaya urutan aksi di spreadsheet sama dengan urutan pencetan.
+    function kirim(payload, opsi) {
+      opsi = opsi || {};
+      payload.jenis = 'belanja';
+      var id = payload.id;
+      pending[id] = (pending[id] || 0) + 1;
+      jumlahProses++;
+      tandaiPending(id);
+      perbaruiSinkron();
+      antrean = antrean.then(function() {
+        return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+          .then(function(r) { return r.json(); })
+          .then(function(res) {
+            if (res.status === 'error') throw new Error(res.pesan || 'Ditolak server');
+            terakhirTulis = Date.now();
+            if (opsi.ok) opsi.ok();
+          })
+          .catch(function(e) {
+            adaGagal = true;
+            toast('Gagal tersimpan' + (e && e.message && e.message !== 'Failed to fetch' ? ': ' + e.message : '. Cek sinyal.'), {
+              gagal: true, aksi: 'Muat ulang', onAksi: function() { muatUlang(true); }, lama: 7000
+            });
+          })
+          .then(function() {
+            pending[id]--;
+            if (!pending[id]) delete pending[id];
+            jumlahProses--;
+            tandaiPending(id);
+            perbaruiSinkron();
+          });
+      });
+      return antrean;
+    }
+    function tandaiPending(id) {
+      var el = document.querySelector('.item[data-id="' + id + '"]');
+      if (el) el.classList.toggle('pending', !!pending[id]);
+    }
 
-    // ---------- aksi ----------
-    function ajukan() {
-      var nama = document.getElementById('fNama').value.trim();
-      var estimasi = document.getElementById('fEstimasi').value;
-      var catatan = document.getElementById('fCatatan').value.trim();
-      var err = document.getElementById('errorMsg');
-      err.style.display = 'none';
-      if (!nama) { err.textContent = 'Nama barangnya diisi dulu ya'; err.style.display = 'block'; return; }
+    // Animasi keluar dari daftar, lalu render ulang.
+    function keluarkan(id, lalu) {
+      var el = document.querySelector('.item[data-id="' + id + '"]');
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!el || reduce) { lalu(); return; }
+      el.classList.add('keluar');
+      setTimeout(lalu, 200);
+    }
+
+    // ---------- bottom sheet ----------
+    var sheetAktif = null;
+    function bukaSheet(id, fokus) {
+      if (sheetAktif && sheetAktif !== id) $(sheetAktif).classList.remove('buka');
+      sheetAktif = id;
+      $('lapisan').classList.add('buka');
+      $(id).classList.add('buka');
+      document.body.classList.add('terkunci');
+      if (fokus) setTimeout(function() { $(fokus).focus(); }, 320);
+    }
+    function tutupSheet() {
+      if (!sheetAktif) return;
+      var el = $(sheetAktif);
+      el.classList.remove('buka');
+      el.classList.add('tutup-anim');
+      setTimeout(function() { el.classList.remove('tutup-anim'); }, 330);
+      $('lapisan').classList.remove('buka');
+      document.body.classList.remove('terkunci');
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      sheetAktif = null;
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') { if (sheetAktif) tutupSheet(); else tutupInfografis(); }
+    });
+
+    // ---------- form ajukan / edit ----------
+    function pilihPrioritas(p) { isian.prioritas = p; renderForm(); }
+    function pilihKategori(k) { isian.kategori = k; renderForm(); }
+    function renderForm() {
+      $('fPrioritas').innerHTML = PRIORITAS.map(function(p) {
+        return '<button type="button" class="' + p + (isian.prioritas === p ? ' active' : '') + '" onclick="pilihPrioritas(\'' + p + '\')">' + p + '</button>';
+      }).join('');
+      $('fKategori').innerHTML = KATEGORI.map(function(k) {
+        return '<button type="button" class="' + (isian.kategori === k ? 'active' : '') + '" onclick="pilihKategori(\'' + k + '\')">' + k + '</button>';
+      }).join('');
+    }
+    function cekForm() { $('btnSimpan').disabled = !$('fNama').value.trim(); }
+
+    function bukaForm(id) {
+      var it = id ? cari(id) : null;
+      editId = it ? it.id : null;
+      isian.prioritas = it ? it.prioritas : 'Sedang';
+      isian.kategori = it && KATEGORI.indexOf(it.kategori) >= 0 ? it.kategori : (it ? 'Lainnya' : 'Rumah');
+      $('fNama').value = it ? it.nama : '';
+      $('fEstimasi').value = it && it.estimasi != null ? it.estimasi.toLocaleString('id-ID') : '';
+      $('fCatatan').value = it ? it.catatan : '';
+      $('formJudul').textContent = it ? 'Edit barang' : 'Ajukan barang';
+      $('formKet').textContent = it
+        ? 'Tanggal pengajuan tetap ' + tglPendek(it.diajukan) + ', jadi hitungan lanjutannya nggak berubah.'
+        : 'Yang belum kebeli bulan ini otomatis lanjut ke bulan depan.';
+      $('btnSimpan').textContent = it ? 'Simpan perubahan' : 'Ajukan';
+      $('formErr').textContent = '';
+      renderForm();
+      cekForm();
+      bukaSheet('sheetForm', it ? null : 'fNama');
+    }
+
+    function simpanForm() {
+      var nama = $('fNama').value.trim();
+      if (!nama) { $('formErr').textContent = 'Nama barangnya diisi dulu ya'; $('fNama').focus(); return; }
+      var estimasi = angkaDari($('fEstimasi').value);
+      var catatan = $('fCatatan').value.trim();
+      var id;
 
       if (editId) {
-        var lama = cari(editId);
-        if (lama) {
-          lama.nama = nama;
-          lama.kategori = form.kategori;
-          lama.prioritas = form.prioritas;
-          lama.estimasi = estimasi ? parseFloat(estimasi) : null;
-          lama.catatan = catatan;
-          kirim({ aksi: 'edit', id: lama.id, nama: nama, kategori: form.kategori, prioritas: form.prioritas, estimasi: estimasi, catatan: catatan },
-            'Perubahan disimpan');
-        }
-        tutupForm();
+        var it = cari(editId);
+        if (!it) { tutupSheet(); return; }
+        it.nama = nama; it.kategori = isian.kategori; it.prioritas = isian.prioritas; it.estimasi = estimasi; it.catatan = catatan;
+        id = it.id;
+        tutupSheet();
         render();
-        return;
+        sorot(id);
+        kirim({ aksi: 'edit', id: id, nama: nama, kategori: it.kategori, prioritas: it.prioritas, estimasi: estimasi, catatan: catatan },
+          { ok: function() { toast('Perubahan tersimpan'); } });
+      } else {
+        id = idBaru();
+        semua.push({ id: id, diajukan: new Date(), nama: nama, kategori: isian.kategori, prioritas: isian.prioritas,
+          estimasi: estimasi, catatan: catatan, status: 'Belum', selesai: null, harga: null });
+        bulanDipilih = bulanKini;
+        tab = 'belum';
+        tutupSheet();
+        render(id);
+        sorot(id);
+        getar();
+        kirim({ aksi: 'tambah', id: id, nama: nama, kategori: isian.kategori, prioritas: isian.prioritas, estimasi: estimasi, catatan: catatan },
+          { ok: function() { toast('“' + nama + '” sudah diajukan'); } });
       }
-
-      var it = { id: idBaru(), diajukan: new Date(), nama: nama, kategori: form.kategori, prioritas: form.prioritas,
-        estimasi: estimasi ? parseFloat(estimasi) : null, catatan: catatan, status: 'Belum', selesai: null, harga: null };
-      semua.push(it);
-      bulanDipilih = bulanKini;
-      tab = 'belum';
-      tutupForm();
-      render();
-      kirim({ aksi: 'tambah', id: it.id, nama: nama, kategori: it.kategori, prioritas: it.prioritas, estimasi: estimasi, catatan: catatan },
-        '“' + nama + '” diajukan');
     }
 
-    function tandaiTerbeli(id) {
-      var it = cari(id);
-      if (!it) return;
-      var jawab = prompt('Harga aslinya berapa? (Rp)\nKosongkan kalau sama dengan perkiraan.', it.estimasi != null ? it.estimasi : '');
-      if (jawab === null) return;
-      var harga = jawab.replace(/[^\d]/g, '');
-      it.status = 'Terbeli';
-      it.selesai = new Date();
-      it.harga = harga ? parseFloat(harga) : it.estimasi;
-      render();
-      kirim({ aksi: 'terbeli', id: id, harga: it.harga }, '✓ ' + it.nama + ' terbeli');
+    function sorot(id) {
+      setTimeout(function() {
+        var el = document.querySelector('.item[data-id="' + id + '"]');
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('sorot');
+        setTimeout(function() { el.classList.remove('sorot'); }, 1400);
+      }, 30);
     }
 
-    function ubahPrioritas(id, p) {
+    // ---------- tandai terbeli ----------
+    function bukaBeli(id) {
       var it = cari(id);
       if (!it) return;
+      beliId = id;
+      $('beliKet').textContent = it.nama;
+      $('bHarga').value = it.estimasi != null ? it.estimasi.toLocaleString('id-ID') : '';
+      $('beliHint').textContent = it.estimasi != null ? 'Perkiraan awal ' + rp(it.estimasi) + '. Ubah kalau harganya beda.' : 'Isi harga yang dibayar (boleh dikosongkan).';
+      bukaSheet('sheetBeli');
+    }
+    function konfirmasiBeli() {
+      var it = cari(beliId);
+      if (!it) { tutupSheet(); return; }
+      var harga = angkaDari($('bHarga').value);
+      var id = it.id;
+      tutupSheet();
+      keluarkan(id, function() {
+        it.status = 'Terbeli';
+        it.selesai = new Date();
+        it.harga = harga != null ? harga : it.estimasi;
+        render();
+        getar();
+        toast('✓ ' + it.nama + ' terbeli', { aksi: 'Urungkan', onAksi: function() { kembalikan(id, true); } });
+        kirim({ aksi: 'terbeli', id: id, harga: it.harga });
+      });
+    }
+
+    // ---------- menu ubah ----------
+    function bukaMenu(id) {
+      var it = cari(id);
+      if (!it) return;
+      menuId = id;
+      $('menuJudul').textContent = it.nama;
+      $('menuKet').textContent = (it.estimasi != null ? rp(it.estimasi) + ' · ' : '') + it.kategori + ' · diajukan ' + tglPendek(it.diajukan);
+      $('menuPrioritas').innerHTML = PRIORITAS.map(function(p) {
+        return '<button type="button" class="' + p + (it.prioritas === p ? ' active' : '') + '" onclick="menuPrioritas(\'' + p + '\')">' + p + '</button>';
+      }).join('');
+      bukaSheet('sheetMenu');
+    }
+    function menuPrioritas(p) {
+      var it = cari(menuId);
+      if (!it) return;
+      tutupSheet();
+      if (it.prioritas === p) return;
+      var lama = it.prioritas, id = it.id;
       it.prioritas = p;
       render();
-      kirim({ aksi: 'prioritas', id: id, prioritas: p }, 'Prioritas jadi ' + p);
+      sorot(id);
+      kirim({ aksi: 'prioritas', id: id, prioritas: p });
+      toast('Prioritas jadi ' + p, { aksi: 'Urungkan', onAksi: function() {
+        it.prioritas = lama; render(); sorot(id); kirim({ aksi: 'prioritas', id: id, prioritas: lama });
+      } });
+    }
+    function menuEdit() { var id = menuId; tutupSheet(); setTimeout(function() { bukaForm(id); }, 200); }
+    function menuBatal() {
+      var it = cari(menuId);
+      if (!it) return;
+      var id = it.id;
+      tutupSheet();
+      keluarkan(id, function() {
+        it.status = 'Batal';
+        it.selesai = new Date();
+        render();
+        toast('Pengajuan dibatalkan', { aksi: 'Urungkan', onAksi: function() { kembalikan(id, true); } });
+        kirim({ aksi: 'batal', id: id });
+      });
+    }
+    function menuHapus() {
+      var it = cari(menuId);
+      if (!it) return;
+      $('hapusKet').textContent = '“' + it.nama + '” akan dihapus dari catatan, termasuk riwayatnya. Ini nggak bisa dibatalkan. Kalau cuma nggak jadi beli, pakai “Batalkan pengajuan”.';
+      bukaSheet('sheetHapus');
+    }
+    function konfirmasiHapus() {
+      var it = cari(menuId);
+      if (!it) { tutupSheet(); return; }
+      var id = it.id, nama = it.nama;
+      tutupSheet();
+      keluarkan(id, function() {
+        semua = semua.filter(function(x) { return x.id !== id; });
+        render();
+        toast('“' + nama + '” dihapus');
+        kirim({ aksi: 'hapus', id: id });
+      });
     }
 
-    function batalkan(id) {
-      var it = cari(id);
-      if (!it || !confirm('Batalkan pengajuan “' + it.nama + '”?')) return;
-      it.status = 'Batal';
-      it.selesai = new Date();
-      render();
-      kirim({ aksi: 'batal', id: id }, 'Pengajuan dibatalkan');
-    }
-
-    function kembalikan(id) {
+    function kembalikan(id, dariUndo) {
       var it = cari(id);
       if (!it) return;
-      it.status = 'Belum';
-      it.selesai = null;
-      it.harga = null;
-      render();
-      kirim({ aksi: 'kembalikan', id: id }, 'Dikembalikan ke daftar');
-    }
-
-    function hapus(id) {
-      var it = cari(id);
-      if (!it || !confirm('Hapus “' + it.nama + '” dari catatan? Ini nggak bisa dibatalkan.')) return;
-      semua = semua.filter(function(x) { return x.id !== id; });
-      render();
-      kirim({ aksi: 'hapus', id: id }, 'Dihapus');
-    }
-
-    function toggleMenu(id) {
-      var el = document.getElementById('menu-' + id);
-      if (el) el.classList.toggle('buka');
+      var dariTerbeli = it.status === 'Terbeli';
+      var lalu = function() {
+        it.status = 'Belum';
+        it.selesai = null;
+        it.harga = null;
+        tab = 'belum';
+        render();
+        sorot(id);
+        kirim({ aksi: 'kembalikan', id: id });
+        if (!dariUndo) toast(dariTerbeli ? 'Dikembalikan ke daftar belum terbeli' : 'Pengajuan aktif lagi');
+      };
+      if (dariUndo) lalu(); else keluarkan(id, lalu);
     }
 
     // ---------- tampilan ----------
-    function bukaForm() {
-      document.getElementById('formCard').style.display = 'block';
-      document.getElementById('btnAjukan').style.display = 'none';
-      document.getElementById('btnSimpan').textContent = editId ? 'Simpan perubahan' : 'Ajukan';
-      document.getElementById('fNama').focus();
-    }
-    function tutupForm() {
-      editId = null;
-      form.prioritas = 'Sedang';
-      form.kategori = 'Rumah';
-      renderForm();
-      document.getElementById('formCard').style.display = 'none';
-      document.getElementById('btnAjukan').style.display = 'block';
-      ['fNama', 'fEstimasi', 'fCatatan'].forEach(function(id) { document.getElementById(id).value = ''; });
-      document.getElementById('errorMsg').style.display = 'none';
-    }
-    function mulaiEdit(id) {
-      var it = cari(id);
-      if (!it) return;
-      editId = id;
-      form.prioritas = it.prioritas;
-      form.kategori = KATEGORI.indexOf(it.kategori) >= 0 ? it.kategori : 'Lainnya';
-      renderForm();
-      document.getElementById('fNama').value = it.nama;
-      document.getElementById('fEstimasi').value = it.estimasi != null ? it.estimasi : '';
-      document.getElementById('fCatatan').value = it.catatan || '';
-      bukaForm();
-      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-    // Catatan: jangan tulis "form.xxx" langsung di onclick. Di atribut onclick, kata "form"
-    // dibaca browser sebagai elemen <form> pemilik tombol (null), bukan variabel di atas.
-    function pilihPrioritas(p) { form.prioritas = p; renderForm(); }
-    function pilihKategori(k) { form.kategori = k; renderForm(); }
-    function renderForm() {
-      document.getElementById('fPrioritas').innerHTML = PRIORITAS.map(function(p) {
-        return '<button type="button" class="' + p + (form.prioritas === p ? ' active' : '') + '" onclick="pilihPrioritas(\'' + p + '\')">' + p + '</button>';
-      }).join('');
-      document.getElementById('fKategori').innerHTML = KATEGORI.map(function(k) {
-        return '<button type="button" class="' + (form.kategori === k ? 'active' : '') + '" onclick="pilihKategori(\'' + k + '\')">' + k + '</button>';
-      }).join('');
-    }
-
-    function pilihTab(t) { tab = t; render(); }
+    function pilihTab(t) { if (tab === t) return; tab = t; render(); }
     function geserBulan(d) { bulanDipilih += d; render(); }
 
     function catatanHtml(c) {
@@ -438,20 +725,15 @@
       return '<br>' + (teks ? esc(teks) + ' · ' : '') + '<a href="' + esc(m[1]) + '" target="_blank" rel="noopener">🔗 link toko</a>';
     }
 
-    function itemAktif(it) {
+    function itemAktif(it, idBaruMasuk) {
       var lama = bulanDipilih - kunci(it.diajukan);
-      var menu = '<button onclick="mulaiEdit(\'' + it.id + '\')">✏️ Edit</button>' + PRIORITAS.filter(function(p) { return p !== it.prioritas; }).map(function(p) {
-        return '<button onclick="ubahPrioritas(\'' + it.id + '\',\'' + p + '\')">Jadi ' + p + '</button>';
-      }).join('') +
-        '<button onclick="batalkan(\'' + it.id + '\')">Batalkan</button>' +
-        '<button class="merah" onclick="hapus(\'' + it.id + '\')">Hapus</button>';
-      return '<div class="item ' + esc(it.prioritas) + '">' +
+      return '<div class="item ' + esc(it.prioritas) + (pending[it.id] ? ' pending' : '') + (it.id === idBaruMasuk ? ' baru' : '') + '" data-id="' + esc(it.id) + '">' +
+        '<span class="simpan-label">menyimpan…</span>' +
         '<div class="atas"><div class="nama">' + esc(it.nama) + '</div><div class="harga">' + (it.estimasi != null ? rp(it.estimasi) : '') + '</div></div>' +
         '<div class="meta">' + esc(it.kategori) + ' · diajukan ' + tglPendek(it.diajukan) +
-          (lama > 0 ? ' <span class="badge">lanjutan ' + lama + ' bln</span>' : '') + catatanHtml(it.catatan) + '</div>' +
-        '<div class="aksi"><button class="btn-beli" onclick="tandaiTerbeli(\'' + it.id + '\')">✓ Sudah terbeli</button>' +
-          '<button class="btn-kecil" onclick="toggleMenu(\'' + it.id + '\')">Ubah ⋯</button></div>' +
-        '<div class="menu" id="menu-' + it.id + '">' + menu + '</div>' +
+          (lama > 0 ? ' · <span class="badge">lanjutan ' + lama + ' bln</span>' : '') + catatanHtml(it.catatan) + '</div>' +
+        '<div class="aksi"><button class="btn-beli" onclick="bukaBeli(\'' + it.id + '\')">✓ Sudah terbeli</button>' +
+          '<button class="btn-kecil" onclick="bukaMenu(\'' + it.id + '\')">Ubah ⋯</button></div>' +
       '</div>';
     }
 
@@ -460,59 +742,66 @@
       var harga = it.harga != null ? it.harga : it.estimasi;
       var selisih = !batal && it.harga != null && it.estimasi != null && it.harga !== it.estimasi
         ? ' (perkiraan ' + rpPendek(it.estimasi) + ')' : '';
-      return '<div class="item ' + (batal ? 'batal' : 'selesai') + '">' +
+      return '<div class="item ' + (batal ? 'batal' : 'selesai') + (pending[it.id] ? ' pending' : '') + '" data-id="' + esc(it.id) + '">' +
+        '<span class="simpan-label">menyimpan…</span>' +
         '<div class="atas"><div class="nama">' + (batal ? '' : '✓ ') + esc(it.nama) + '</div><div class="harga">' + (batal ? 'batal' : rp(harga)) + '</div></div>' +
-        '<div class="meta">' + (batal ? 'Dibatalkan ' : 'Terbeli ') + tglPendek(it.selesai) + selisih +
-          ' · diajukan ' + tglPendek(it.diajukan) + '</div>' +
-        '<div class="aksi"><button class="btn-kecil" onclick="kembalikan(\'' + it.id + '\')">↺ Kembalikan ke daftar</button></div>' +
+        '<div class="meta">' + (batal ? 'Dibatalkan ' : 'Terbeli ') + tglPendek(it.selesai) + selisih + ' · diajukan ' + tglPendek(it.diajukan) + '</div>' +
+        '<div class="aksi"><button class="btn-kecil" onclick="kembalikan(\'' + it.id + '\')">↺ ' + (batal ? 'Aktifkan lagi' : 'Belum jadi beli') + '</button></div>' +
       '</div>';
     }
 
-    function render() {
+    function render(idBaruMasuk) {
       var bulanAwal = semua.reduce(function(m, it) { return Math.min(m, kunci(it.diajukan)); }, bulanKini);
       if (bulanDipilih > bulanKini) bulanDipilih = bulanKini;
       if (bulanDipilih < bulanAwal) bulanDipilih = bulanAwal;
-      document.getElementById('namaBulan').textContent = labelBulan(bulanDipilih);
-      document.getElementById('btnPrev').disabled = bulanDipilih <= bulanAwal;
-      document.getElementById('btnNext').disabled = bulanDipilih >= bulanKini;
+      $('namaBulan').textContent = labelBulan(bulanDipilih);
+      $('ketBulan').textContent = bulanDipilih === bulanKini ? 'bulan ini' : 'riwayat';
+      $('btnPrev').disabled = bulanDipilih <= bulanAwal;
+      $('btnNext').disabled = bulanDipilih >= bulanKini;
 
       var h = hitung(bulanDipilih);
       var total = h.aktif.length + h.terbeli.length;
       var persen = total ? Math.round(h.terbeli.length / total * 100) : 0;
-      document.getElementById('sBelumRp').textContent = rpPendek(h.rpAktif);
-      document.getElementById('sBelumN').textContent = h.aktif.length + ' belum terbeli';
-      document.getElementById('sSudahRp').textContent = rpPendek(h.rpTerbeli);
-      document.getElementById('sSudahN').textContent = h.terbeli.length + ' terbeli';
-      document.getElementById('sLanjut').textContent = h.lanjutan;
-      document.getElementById('progressBar').style.width = persen + '%';
-      document.getElementById('progressTeks').textContent = h.terbeli.length + ' dari ' + total + ' terpenuhi';
-      document.getElementById('progressPersen').textContent = persen + '%';
-      document.getElementById('jBelum').textContent = h.aktif.length;
-      document.getElementById('jSudah').textContent = h.terbeli.length;
-      document.getElementById('tabBelum').className = tab === 'belum' ? 'active' : '';
-      document.getElementById('tabSudah').className = tab === 'sudah' ? 'active' : '';
+      $('sBelumRp').textContent = rpPendek(h.rpAktif);
+      $('sBelumN').textContent = h.aktif.length + ' belum terbeli';
+      $('sSudahRp').textContent = rpPendek(h.rpTerbeli);
+      $('sSudahN').textContent = h.terbeli.length + ' terbeli';
+      $('sLanjut').textContent = h.lanjutan;
+      $('progressBar').style.transform = 'scaleX(' + (persen / 100) + ')';
+      $('progressTeks').textContent = total ? h.terbeli.length + ' dari ' + total + ' terpenuhi' : 'Belum ada pengajuan';
+      $('progressPersen').textContent = total ? persen + '%' : '';
+      $('jBelum').textContent = h.aktif.length;
+      $('jSudah').textContent = h.terbeli.length;
+      $('tabBelum').className = tab === 'belum' ? 'active' : '';
+      $('tabSudah').className = tab === 'sudah' ? 'active' : '';
+      $('tabBelum').setAttribute('aria-selected', tab === 'belum');
+      $('tabSudah').setAttribute('aria-selected', tab === 'sudah');
 
       var html = '';
       if (tab === 'belum') {
-        if (!h.aktif.length) html = '<div class="kosong">Nggak ada pengajuan yang menunggu 🎉</div>';
+        if (!h.aktif.length) {
+          html = bulanDipilih === bulanKini
+            ? '<div class="kosong"><div class="ikon">🎉</div>Nggak ada pengajuan yang menunggu.<br><button onclick="bukaForm()">+ Ajukan barang</button></div>'
+            : '<div class="kosong">Nggak ada pengajuan yang menunggu di ' + labelBulan(bulanDipilih) + '.</div>';
+        }
         PRIORITAS.forEach(function(p) {
           var grup = h.aktif.filter(function(it) { return it.prioritas === p; });
           if (!grup.length) return;
-          html += '<div class="grup ' + p + '">Prioritas ' + p + ' · ' + grup.length + '</div>' + grup.map(itemAktif).join('');
+          html += '<div class="grup ' + p + '">Prioritas ' + p + ' · ' + grup.length + '</div>' +
+            grup.map(function(it) { return itemAktif(it, idBaruMasuk); }).join('');
         });
       } else {
-        if (!h.terbeli.length && !h.batal.length) html = '<div class="kosong">Belum ada yang terbeli di ' + labelBulan(bulanDipilih) + '</div>';
+        if (!h.terbeli.length && !h.batal.length) html = '<div class="kosong"><div class="ikon">🛒</div>Belum ada yang terbeli di ' + labelBulan(bulanDipilih) + '.</div>';
         html += h.terbeli.map(itemSelesai).join('');
         if (h.batal.length) html += '<div class="grup abu">Dibatalkan · ' + h.batal.length + '</div>' + h.batal.map(itemSelesai).join('');
       }
-      document.getElementById('daftar').innerHTML = html;
+      $('daftar').innerHTML = html;
     }
 
     // ---------- ringkasan WA & infografis ----------
-    function salinWA() {
+    function teksWA() {
       var h = hitung(bulanDipilih);
-      var t = '*Pengajuan Belanja ' + labelBulan(bulanDipilih) + '*\n';
-      t += '_Selain kebutuhan pokok_\n\n';
+      var t = '*Pengajuan Belanja ' + labelBulan(bulanDipilih) + '*\n_Selain kebutuhan pokok_\n\n';
       t += '🕐 *Belum terbeli: ' + h.aktif.length + ' barang · ' + rp(h.rpAktif) + '*\n';
       var no = 1;
       PRIORITAS.forEach(function(p) {
@@ -529,19 +818,26 @@
       h.terbeli.forEach(function(it) {
         t += '• ' + it.nama + ' — ' + tglPendek(it.selesai) + ', ' + rp(it.harga != null ? it.harga : it.estimasi) + '\n';
       });
-      t += '\nDetail: ' + location.href.split('?')[0].split('#')[0];
-
-      var selesai = function() { toast('Ringkasan tersalin, tinggal tempel di WA'); };
+      return t + '\nDetail: ' + location.href.split('?')[0].split('#')[0];
+    }
+    var waTimer;
+    function salinWA() {
+      var t = teksWA(), btn = $('btnWA');
+      var selesai = function() {
+        btn.textContent = '✓ Tersalin, tempel di WA';
+        btn.classList.add('ok');
+        getar();
+        clearTimeout(waTimer);
+        waTimer = setTimeout(function() { btn.textContent = 'Salin ringkasan WA'; btn.classList.remove('ok'); }, 2200);
+      };
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(t).then(selesai, function() { salinManual(t); selesai(); });
       } else { salinManual(t); selesai(); }
     }
     function salinManual(t) {
       var ta = document.createElement('textarea');
-      ta.value = t;
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
     }
@@ -556,7 +852,7 @@
       if (h.aktif.length) {
         html += '<h4>Menunggu, urut prioritas</h4>' + h.aktif.map(function(it) {
           var lama = bulanDipilih - kunci(it.diajukan);
-          return '<div class="ig-baris"><div class="kiri"><span class="dot ' + esc(it.prioritas) + '"></span>' + esc(it.nama) +
+          return '<div class="ig-baris"><div class="kiri"><span class="dot-p ' + esc(it.prioritas) + '"></span>' + esc(it.nama) +
             '<small>' + esc(it.prioritas) + ' · ' + esc(it.kategori) + (lama > 0 ? ' · sejak ' + labelBulanPendek(kunci(it.diajukan)) : '') + '</small></div>' +
             '<div class="kanan">' + (it.estimasi != null ? rp(it.estimasi) : '–') + '</div></div>';
         }).join('');
@@ -569,18 +865,36 @@
       }
       if (!h.aktif.length && !h.terbeli.length) html += '<div class="kosong">Belum ada pengajuan di bulan ini</div>';
       html += '<div class="ig-kaki">Keluarga Tracker · per ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '</div>';
-      document.getElementById('igIsi').innerHTML = html;
-      document.getElementById('infografis').className = 'tampil';
-      window.scrollTo(0, 0);
+      $('igIsi').innerHTML = html;
+      $('infografis').className = 'tampil';
+      $('infografis').setAttribute('aria-hidden', 'false');
+      $('infografis').scrollTop = 0;
+      document.body.classList.add('terkunci');
     }
-    function tutupInfografis() { document.getElementById('infografis').className = ''; }
+    function tutupInfografis() {
+      $('infografis').className = '';
+      $('infografis').setAttribute('aria-hidden', 'true');
+      if (!sheetAktif) document.body.classList.remove('terkunci');
+    }
 
     // ---------- mulai ----------
-    renderForm();
-    render();
-    muat().then(render).catch(function() {
-      document.getElementById('daftar').innerHTML = '<div class="kosong">Gagal memuat daftar. Cek sinyal lalu muat ulang.</div>';
+    ['fEstimasi', 'bHarga'].forEach(function(id) {
+      $(id).addEventListener('input', function() { formatRibuan(this); });
     });
+    $('fNama').addEventListener('input', function() { cekForm(); if (this.value.trim()) $('formErr').textContent = ''; });
+    $('fNama').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); $('fEstimasi').focus(); } });
+    $('fEstimasi').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+    $('bHarga').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); konfirmasiBeli(); } });
+    // Kalau halaman dibuka lagi (pindah dari WA dsb), ambil data terbaru supaya pengajuan dari HP lain kelihatan.
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && sudahMuat && Date.now() - terakhirMuat > 20000) muatUlang(false);
+    });
+    window.addEventListener('beforeunload', function(e) {
+      if (jumlahProses > 0) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    renderForm();
+    muatUlang(true);
   </script>
 </body>
 </html>
