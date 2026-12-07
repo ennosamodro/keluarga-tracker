@@ -88,6 +88,7 @@
     .item .aksi button { border: none; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 700; }
     .btn-beli { background: var(--green-soft); color: var(--green-ink); flex: 1; }
     .btn-kecil { background: var(--soft); color: var(--mid); border: 1px solid var(--line) !important; }
+    .btn-kecil.hapus { color: var(--red); }
     .item .simpan-label { display: none; position: absolute; top: 12px; right: 14px; font-size: 11px; color: var(--muted); font-weight: 600; background: var(--card); padding-left: 6px; }
     .item.pending .simpan-label { display: block; }
     .item.pending .harga { visibility: hidden; }
@@ -735,9 +736,10 @@
     function menuHapus() {
       var it = cari(menuId);
       if (!it) return;
-      $('hapusKet').textContent = '“' + it.nama + '” akan dihapus dari catatan, termasuk riwayatnya. Ini nggak bisa dibatalkan. Kalau cuma nggak jadi beli, pakai “Batalkan pengajuan”.';
+      $('hapusKet').textContent = '“' + it.nama + '” akan dihapus dari catatan, termasuk riwayatnya. Ini nggak bisa dibatalkan.' + (it.status === 'Belum' ? ' Kalau cuma nggak jadi beli, pakai “Batalkan pengajuan”.' : '');
       bukaSheet('sheetHapus');
     }
+    function hapusLangsung(id) { menuId = id; menuHapus(); }
     function konfirmasiHapus() {
       var it = cari(menuId);
       if (!it) { tutupSheet(); return; }
@@ -801,7 +803,8 @@
         '<span class="simpan-label">menyimpan…</span>' +
         '<div class="atas"><div class="nama">' + (batal ? '' : '✓ ') + esc(it.nama) + '</div><div class="harga">' + (batal ? 'batal' : rp(harga)) + '</div></div>' +
         '<div class="meta">' + (batal ? 'Dibatalkan ' : 'Terbeli ') + tglPendek(it.selesai) + selisih + ' · diajukan ' + tglPendek(it.diajukan) + '</div>' +
-        '<div class="aksi"><button class="btn-kecil" onclick="kembalikan(\'' + it.id + '\')">↺ ' + (batal ? 'Aktifkan lagi' : 'Belum jadi beli') + '</button></div>' +
+        '<div class="aksi"><button class="btn-kecil" onclick="kembalikan(\'' + it.id + '\')">↺ ' + (batal ? 'Aktifkan lagi' : 'Belum jadi beli') + '</button>' +
+          '<button class="btn-kecil hapus" onclick="hapusLangsung(\'' + it.id + '\')">🗑 Hapus</button></div>' +
       '</div>';
     }
 
