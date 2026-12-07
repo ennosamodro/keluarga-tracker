@@ -1,0 +1,270 @@
+// =====================================================================
+// Keluarga Tracker — Apps Script (satu project, satu deployment /exec)
+// Tab sheet: Log_Susu_Kia, Data_Timbang, Data_Bensin, Data_Token
+//
+// Cara update: paste SELURUH isi file ini ke Code.gs di editor Apps Script,
+// lalu Deploy → Manage deployments → (deployment yang sudah ada) → Edit →
+// Version: New version → Deploy. URL /exec tetap sama.
+// =====================================================================
+
+function doGet(e) {
+  if (e.parameter.mode === 'dashboard') {
+    return HtmlService.createHtmlOutputFromFile('Dashboard_Susu')
+      .setTitle('Dashboard Susu Kia')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+
+  if (e.parameter.mode === 'data') {
+    var hariIni = getLogSusu();
+    var mingguan = getRiwayatMingguan();
+    return ContentService.createTextOutput(JSON.stringify({ hariIni: hariIni, mingguan: mingguan }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Log_Susu_Kia');
+  if (!sheet) {
+    sheet = ss.insertSheet('Log_Susu_Kia');
+    sheet.appendRow(['Timestamp']);
+  }
+
+  var sekarang = new Date();
+  var tz = Session.getScriptTimeZone();
+  var hariIniStr = Utilities.formatDate(sekarang, tz, 'yyyy-MM-dd');
+
+  // ambil semua data buat hitung jumlah hari ini & jam terakhir sebelum ini
+  var data = sheet.getDataRange().getValues();
+  var jamJamHariIni = [];
+  var waktuTerakhirSebelum = null;
+
+  for (var i = 1; i < data.length; i++) {
+    var t = new Date(data[i][0]);
+    if (Utilities.formatDate(t, tz, 'yyyy-MM-dd') === hariIniStr) {
+      jamJamHariIni.push(t);
+    }
+    if (!waktuTerakhirSebelum || t > waktuTerakhirSebelum) {
+      waktuTerakhirSebelum = t;
+    }
+  }
+
+  // catat yang sekarang
+  sheet.appendRow([sekarang]);
+
+  var keBerapa = jamJamHariIni.length + 1;
+  var jamSekarang = Utilities.formatDate(sekarang, tz, 'HH:mm');
+
+  var selisihTeks = '';
+  if (waktuTerakhirSebelum) {
+    var menit = Math.round((sekarang - waktuTerakhirSebelum) / 60000);
+    var jam = Math.floor(menit / 60);
+    var sisaMenit = menit % 60;
+    if (jam > 0) {
+      selisihTeks = jam + ' jam ' + sisaMenit + ' menit sejak terakhir';
+    } else {
+      selisihTeks = sisaMenit + ' menit sejak terakhir';
+    }
+  } else {
+    selisihTeks = 'Ini catatan pertama';
+  }
+
+  return HtmlService.createHtmlOutput(
+    '<body style="font-family:-apple-system,sans-serif;text-align:center;padding:60px 20px;background:#fdf6f0;">' +
+    '<div style="font-size:36px;">🍼</div>' +
+    '<div style="font-size:28px;font-weight:700;color:#5b7c8a;margin-top:10px;">Kia minum susu</div>' +
+    '<div style="font-size:40px;font-weight:700;margin-top:6px;">' + jamSekarang + '</div>' +
+    '<div style="color:#a89b93;margin-top:10px;">Ke-' + keBerapa + ' hari ini &middot; ' + selisihTeks + '</div>' +
+    '</body>'
+  ).setTitle('Kia Minum Susu');
+}
+
+function getLogSusu() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Log_Susu_Kia');
+  if (!sheet || sheet.getLastRow() < 2) return { totalHariIni: 0, list: [] };
+
+  var tz = Session.getScriptTimeZone();
+  var hariIniStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var data = sheet.getDataRange().getValues();
+  var rows = data.slice(1).reverse(); // terbaru dulu
+
+  var listHariIni = [];
+  rows.forEach(function(r) {
+    var t = new Date(r[0]);
+    if (Utilities.formatDate(t, tz, 'yyyy-MM-dd') === hariIniStr) {
+      listHariIni.push(Utilities.formatDate(t, tz, 'HH:mm'));
+    }
+  });
+
+  return { totalHariIni: listHariIni.length, list: listHariIni };
+}
+
+function getRiwayatMingguan() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Log_Susu_Kia');
+  if (!sheet || sheet.getLastRow() < 2) return [];
+
+  var tz = Session.getScriptTimeZone();
+  var data = sheet.getDataRange().getValues();
+
+  // hitung per tanggal
+  var perTanggal = {};
+  for (var i = 1; i < data.length; i++) {
+    var tgl = Utilities.formatDate(new Date(data[i][0]), tz, 'yyyy-MM-dd');
+    perTanggal[tgl] = (perTanggal[tgl] || 0) + 1;
+  }
+
+  // bangun 7 hari terakhir (termasuk hari ini), urut lama ke baru
+  var hasil = [];
+  for (var d = 6; d >= 0; d--) {
+    var tgl = new Date();
+    tgl.setDate(tgl.getDate() - d);
+    var tglStr = Utilities.formatDate(tgl, tz, 'yyyy-MM-dd');
+    var labelHari = Utilities.formatDate(tgl, tz, 'EEE dd');
+    hasil.push({ tanggal: tglStr, label: labelHari, total: perTanggal[tglStr] || 0 });
+  }
+  return hasil;
+}
+
+function doPost(e) {
+  var body = JSON.parse(e.postData.contents);
+
+  if (body.jenis === 'timbang') {
+    return doPostTimbang(body);
+  }
+  if (body.jenis === 'bensin') {
+    return doPostBensin(body);
+  }
+  if (body.jenis === 'token') {
+    return doPostToken(body);
+  }
+
+  // default: log susu
+  var anak = body.anak || 'Kia';
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Log_Susu_Kia');
+  if (!sheet) {
+    sheet = ss.insertSheet('Log_Susu_Kia');
+    sheet.appendRow(['Timestamp']);
+  }
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    var waktuTerakhir = new Date(sheet.getRange(lastRow, 1).getValue());
+    var selisihDetik = (new Date() - waktuTerakhir) / 1000;
+    if (selisihDetik < 30) {
+      var jamLama = Utilities.formatDate(waktuTerakhir, Session.getScriptTimeZone(), 'HH:mm');
+      return ContentService.createTextOutput(JSON.stringify({ status: 'duplikat', pesan: anak + ' udah tercatat jam ' + jamLama }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
+  sheet.appendRow([new Date()]);
+
+  var jam = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'HH:mm');
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', pesan: anak + ' minum susu jam ' + jam }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ===== Bagian timbang badan (Kaif/Kia) — tab sheet terpisah: Data_Timbang =====
+
+function doPostTimbang(body) {
+  var anak = body.anak;
+  var berat = body.berat;
+  var tinggi = body.tinggi || '';
+  var catatan = body.catatan || '';
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Data_Timbang');
+  if (!sheet) {
+    sheet = ss.insertSheet('Data_Timbang');
+    sheet.appendRow(['Timestamp', 'Anak', 'Berat (kg)', 'Tinggi (cm)', 'Catatan']);
+  }
+  sheet.appendRow([new Date(), anak, berat, tinggi, catatan]);
+
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', pesan: anak + ' tercatat: ' + berat + ' kg' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ===== Bagian bensin & token listrik (BARU) =====
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function angkaAtauKosong(v) {
+  if (v === undefined || v === null || v === '') return '';
+  var n = Number(v);
+  return isNaN(n) ? '' : n;
+}
+
+// Tolak kalau baris terakhir sama persis & dicatat < 60 detik lalu (dobel tap).
+function isDuplikat(sheet, kolomBanding, nilaiBaru) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+  var row = sheet.getRange(lastRow, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var selisihDetik = (new Date() - new Date(row[0])) / 1000;
+  if (selisihDetik >= 60) return false;
+  for (var i = 0; i < kolomBanding.length; i++) {
+    if (String(row[kolomBanding[i]]) !== String(nilaiBaru[i])) return false;
+  }
+  return true;
+}
+
+function ambilSheet(nama, header) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName(nama);
+  if (!sheet) {
+    sheet = ss.insertSheet(nama);
+    sheet.appendRow(header);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// Tab Data_Bensin:
+// Timestamp | Kendaraan | Total (Rp) | Liter | Harga/Liter | Odometer (km) | Full Tank | Catatan
+function doPostBensin(body) {
+  var kendaraan = body.kendaraan || '';
+  var total = angkaAtauKosong(body.total);
+  var liter = angkaAtauKosong(body.liter);
+  var odometer = angkaAtauKosong(body.odometer);
+  var fullTank = body.fullTank ? 'Ya' : 'Tidak';
+  var catatan = body.catatan || '';
+
+  if (total === '') return jsonOut({ status: 'error', pesan: 'Total belum diisi' });
+
+  var hargaPerLiter = (liter !== '' && liter > 0) ? Math.round(total / liter) : '';
+
+  var sheet = ambilSheet('Data_Bensin',
+    ['Timestamp', 'Kendaraan', 'Total (Rp)', 'Liter', 'Harga/Liter', 'Odometer (km)', 'Full Tank', 'Catatan']);
+
+  if (isDuplikat(sheet, [1, 2], [kendaraan, total])) {
+    return jsonOut({ status: 'duplikat', pesan: 'Udah tercatat barusan' });
+  }
+
+  sheet.appendRow([new Date(), kendaraan, total, liter, hargaPerLiter, odometer, fullTank, catatan]);
+  return jsonOut({ status: 'ok', pesan: kendaraan + ' isi bensin Rp ' + total });
+}
+
+// Tab Data_Token:
+// Timestamp | Nominal (Rp) | kWh Didapat | Sisa kWh Sebelum | Catatan
+function doPostToken(body) {
+  var nominal = angkaAtauKosong(body.nominal);
+  var kwh = angkaAtauKosong(body.kwh);
+  var sisa = angkaAtauKosong(body.sisa);
+  var catatan = body.catatan || '';
+
+  if (nominal === '') return jsonOut({ status: 'error', pesan: 'Nominal belum diisi' });
+
+  var sheet = ambilSheet('Data_Token',
+    ['Timestamp', 'Nominal (Rp)', 'kWh Didapat', 'Sisa kWh Sebelum', 'Catatan']);
+
+  if (isDuplikat(sheet, [1], [nominal])) {
+    return jsonOut({ status: 'duplikat', pesan: 'Udah tercatat barusan' });
+  }
+
+  sheet.appendRow([new Date(), nominal, kwh, sisa, catatan]);
+  return jsonOut({ status: 'ok', pesan: 'Token Rp ' + nominal + ' tercatat' });
+}
