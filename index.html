@@ -85,6 +85,11 @@
 
     <div class="seksi">Rumah</div>
     <div class="grid">
+      <a class="tile" href="belanja.html">
+        <div class="ikon">🛍️</div>
+        <div class="judul">Pengajuan belanja</div>
+        <div class="ket" id="ketBelanja">&nbsp;</div>
+      </a>
       <a class="tile" href="bensin.html">
         <div class="ikon">⛽</div>
         <div class="judul">Bensin</div>
@@ -148,6 +153,15 @@
     }
     totalBulan('Data_Bensin', 2, 'ketBensin');
     totalBulan('Data_Token', 1, 'ketToken');
+
+    // pengajuan belanja: berapa barang yang masih menunggu (kolom C = nama, H = status)
+    ambil('Data_Belanja').then(function(rows) {
+      var n = rows.filter(function(r) {
+        var c = r.c;
+        return c[2] && c[2].v && tgl(c[1]) && (!c[7] || !c[7].v || c[7].v === 'Belum');
+      }).length;
+      document.getElementById('ketBelanja').textContent = n + ' belum terbeli';
+    }).catch(function() {});
   </script>
 </body>
 </html>

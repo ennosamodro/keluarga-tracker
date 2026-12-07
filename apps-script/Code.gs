@@ -137,6 +137,9 @@ function doPost(e) {
   if (body.jenis === 'token') {
     return doPostToken(body);
   }
+  if (body.jenis === 'belanja') {
+    return doPostBelanja(body);
+  }
 
   // default: log susu
   var anak = body.anak || 'Kia';
@@ -267,4 +270,59 @@ function doPostToken(body) {
 
   sheet.appendRow([new Date(), nominal, kwh, sisa, catatan]);
   return jsonOut({ status: 'ok', pesan: 'Token Rp ' + nominal + ' tercatat' });
+}
+
+// ===== Pengajuan belanja non-pokok (BARU) =====
+// Tab Data_Belanja:
+// ID | Diajukan | Nama | Kategori | Prioritas | Estimasi (Rp) | Catatan | Status | Tanggal Selesai | Harga Asli (Rp)
+// Status: Belum / Terbeli / Batal. Barang yang Belum otomatis tampil lagi di bulan berikutnya
+// (dihitung di halaman), jadi nggak perlu dipindah manual tiap bulan.
+var KOLOM_BELANJA = ['ID', 'Diajukan', 'Nama', 'Kategori', 'Prioritas', 'Estimasi (Rp)', 'Catatan', 'Status', 'Tanggal Selesai', 'Harga Asli (Rp)'];
+
+function doPostBelanja(body) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = ambilSheet('Data_Belanja', KOLOM_BELANJA);
+    var aksi = body.aksi;
+
+    if (aksi === 'tambah') {
+      if (!body.nama) return jsonOut({ status: 'error', pesan: 'Nama barang belum diisi' });
+      var id = body.id || Utilities.getUuid().slice(0, 8);
+      // cegah dobel kirim dengan ID yang sama
+      if (cariBarisBelanja(sheet, id) > 0) return jsonOut({ status: 'duplikat', id: id });
+      sheet.appendRow([id, new Date(), body.nama, body.kategori || 'Lainnya', body.prioritas || 'Sedang',
+        angkaAtauKosong(body.estimasi), body.catatan || '', 'Belum', '', '']);
+      return jsonOut({ status: 'ok', id: id });
+    }
+
+    var baris = cariBarisBelanja(sheet, body.id);
+    if (baris < 1) return jsonOut({ status: 'error', pesan: 'Barang tidak ditemukan' });
+
+    if (aksi === 'terbeli') {
+      sheet.getRange(baris, 8, 1, 3).setValues([['Terbeli', new Date(), angkaAtauKosong(body.harga)]]);
+    } else if (aksi === 'batal') {
+      sheet.getRange(baris, 8, 1, 3).setValues([['Batal', new Date(), '']]);
+    } else if (aksi === 'kembalikan') {
+      sheet.getRange(baris, 8, 1, 3).setValues([['Belum', '', '']]);
+    } else if (aksi === 'prioritas') {
+      sheet.getRange(baris, 5).setValue(body.prioritas);
+    } else if (aksi === 'hapus') {
+      sheet.deleteRow(baris);
+    } else {
+      return jsonOut({ status: 'error', pesan: 'Aksi tidak dikenal' });
+    }
+    return jsonOut({ status: 'ok' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function cariBarisBelanja(sheet, id) {
+  if (!id || sheet.getLastRow() < 2) return -1;
+  var ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === String(id)) return i + 2;
+  }
+  return -1;
 }
