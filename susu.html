@@ -134,9 +134,9 @@
         rows.forEach(function(r) {
           if (!r.c[0] || !r.c[0].v) return;
           var raw = r.c[0].v; // format gviz: "Date(2026,8,10,14,20,0)"
-          var m = /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
+          var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
           if (!m) return;
-          var d = new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]), parseInt(m[4]), parseInt(m[5]), parseInt(m[6]));
+          var d = new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]), parseInt(m[4] || 0), parseInt(m[5] || 0), parseInt(m[6] || 0));
           var tglStr = d.toISOString().split('T')[0];
           var jamStr = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
 

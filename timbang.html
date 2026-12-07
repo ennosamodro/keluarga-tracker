@@ -160,8 +160,8 @@
             var r = rows[i].c;
             if (r[1] && r[1].v === nama) {
               var raw = r[0].v;
-              var m = /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
-              var d = m ? new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]), parseInt(m[4]), parseInt(m[5]), parseInt(m[6])) : null;
+              var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
+              var d = m ? new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]), parseInt(m[4] || 0), parseInt(m[5] || 0), parseInt(m[6] || 0)) : null;
               terakhir = {
                 tanggal: d ? d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-',
                 berat: r[2] ? r[2].v : '-',

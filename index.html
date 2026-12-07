@@ -117,8 +117,8 @@
       });
     }
     function tgl(c) {
-      var m = c && c.v && /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(c.v);
-      return m ? new Date(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]) : null;
+      var m = c && c.v && /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(c.v);
+      return m ? new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
     }
     function rpPendek(n) {
       if (n >= 1000000) return 'Rp ' + (n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';

@@ -186,6 +186,49 @@
     .ig-tombol { display: flex; gap: 8px; margin-top: 14px; }
     .ig-tombol button { flex: 1; padding: 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-weight: 700; font-size: 14px; background: white; color: var(--ink); }
 
+    /* ===== tata letak =====
+       HP: satu kolom. Kolom kiri/kanan "dilebur" (display: contents) dan diurutkan dengan order,
+       supaya tombol WA/infografis tetap di paling bawah setelah daftar. */
+    .wrap { display: flex; flex-direction: column; }
+    .kiri, .kanan { display: contents; }
+    .kepala { order: 0; } .bulan { order: 1; } #ringkasan { order: 2; } button.utama { order: 3; }
+    .tabs { order: 4; } #daftar { order: 5; } .bawah { order: 6; }
+
+    /* Layar lebar (laptop/tablet mendatar): dua kolom, ringkasan menempel di kiri. */
+    @media (min-width: 900px) {
+      .wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); column-gap: 32px; max-width: 1060px; padding: 32px 32px 48px; align-items: start; }
+      .kepala { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin-bottom: 12px; }
+      .kepala .kembali { flex-basis: 100%; }
+      .kepala h2 { margin: 2px 0 0; font-size: 27px; }
+      .kepala .sinkron { flex: 1; margin: 2px 0 0; min-width: 260px; }
+      .kiri { display: block; position: sticky; top: 24px; }
+      .kanan { display: block; min-width: 0; }
+      .bawah { margin-top: 0; }
+      .tabs { margin-top: 2px; }
+      .tabs button { flex: 0 0 auto; padding: 12px 18px; }
+      #daftar { min-height: 300px; }
+      .item { padding: 14px 18px; }
+      .item .aksi { justify-content: flex-end; }
+      .btn-beli { flex: 0 0 auto !important; min-width: 170px; }
+
+      /* panel bawah jadi jendela di tengah */
+      .sheet { top: 50%; left: 50%; right: auto; bottom: auto; width: 480px; max-height: 86vh; border-radius: 20px; padding: 24px 26px;
+        opacity: 0; transform: translate(-50%, -48%) scale(0.97); transition: opacity 180ms ease, transform 220ms var(--ease-out); }
+      .sheet.buka { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      .sheet .pegangan { display: none; }
+      #toast { left: auto; right: 28px; bottom: 28px; width: 380px; transform: translateY(16px); }
+      #toast.tampil { transform: translateY(0); }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      button.utama:hover, .btn-primer:hover:not(:disabled) { background: #1e293b; }
+      .btn-beli:hover { background: #bbf7d0; }
+      .btn-kecil:hover, .btn-sekunder:hover, .btn-info:hover { background: #f8fafc; }
+      .btn-wa:hover { background: #166534; }
+      .tabs button:hover:not(.active) { color: var(--mid); }
+      .menu-list button:hover { background: #f8fafc; }
+      .chips button:hover:not(.active), .toggle button:hover:not(.active) { background: #e2e8f0; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .item, .sheet, #toast, .progress div { transition-duration: 1ms !important; }
       .item.baru, .sk, .sinkron .dot, .sinkron .refresh .ikon { animation: none !important; }
@@ -200,12 +243,16 @@
 </head>
 <body>
   <div class="wrap">
+    <header class="kepala">
     <a class="kembali" href="index.html">← Menu utama</a>
     <h2>🛍️ Pengajuan Belanja</h2>
     <div class="sinkron" id="sinkron" data-state="muat">
       <span class="dot"></span><span class="teks" id="sinkronTeks">Memuat daftar…</span>
       <button class="refresh" onclick="muatUlang(true)" aria-label="Muat ulang"><span class="ikon">↻</span> Muat ulang</button>
     </div>
+    </header>
+
+    <aside class="kiri">
 
     <div class="bulan">
       <button id="btnPrev" onclick="geserBulan(-1)" aria-label="Bulan sebelumnya">‹</button>
@@ -225,6 +272,14 @@
 
     <button class="utama" onclick="bukaForm()">+ Ajukan barang</button>
 
+    <div class="bawah">
+      <button class="btn-wa" id="btnWA" onclick="salinWA()">Salin ringkasan WA</button>
+      <button class="btn-info" onclick="bukaInfografis()">Mode infografis</button>
+    </div>
+    </aside>
+
+    <main class="kanan">
+
     <div class="tabs" role="tablist">
       <button id="tabBelum" class="active" role="tab" onclick="pilihTab('belum')">Belum terbeli<span class="jml" id="jBelum">0</span></button>
       <button id="tabSudah" role="tab" onclick="pilihTab('sudah')">Terbeli<span class="jml" id="jSudah">0</span></button>
@@ -234,11 +289,7 @@
       <div class="sk-item"><div class="sk sk-garis" style="width:70%"></div><div class="sk sk-garis" style="width:40%;margin:0"></div></div>
       <div class="sk-item"><div class="sk sk-garis" style="width:45%"></div><div class="sk sk-garis" style="width:30%;margin:0"></div></div>
     </div>
-
-    <div class="bawah">
-      <button class="btn-wa" id="btnWA" onclick="salinWA()">Salin ringkasan WA</button>
-      <button class="btn-info" onclick="bukaInfografis()">Mode infografis</button>
-    </div>
+    </main>
   </div>
 
   <!-- sheet: form ajukan / edit -->
@@ -356,8 +407,8 @@
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function nilai(c) { return c && c.v !== null && c.v !== undefined && c.v !== '' ? c.v : null; }
     function parseTanggal(raw) {
-      var m = raw && /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
-      return m ? new Date(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]) : null;
+      var m = raw && /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
+      return m ? new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
     }
     function idBaru() { return Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 5); }
     function rankPrioritas(p) { var i = PRIORITAS.indexOf(p); return i < 0 ? 1 : i; }
@@ -439,7 +490,11 @@
             selesai: parseTanggal(nilai(c[8])),
             harga: typeof nilai(c[9]) === 'number' ? nilai(c[9]) : null
           };
-        }).filter(function(it) { return it.id && it.nama && it.diajukan; });
+        }).filter(function(it) { return it.id && it.nama && it.diajukan; }).map(function(it) {
+          // Pengaman: barang yang sudah selesai tapi tanggalnya kosong/tak terbaca jangan sampai lenyap.
+          if (it.status !== 'Belum' && !it.selesai) it.selesai = it.diajukan;
+          return it;
+        });
       });
     }
 

@@ -152,7 +152,7 @@
             var c = r.c;
             if (!c[0] || !c[1] || c[1].v !== nama) return;
             var raw = c[0].v;
-            var m = /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
+            var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
             if (!m) return;
             var d = new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]));
             var beratVal = c[2] && c[2].v !== '' ? parseFloat(c[2].v) : null;

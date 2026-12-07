@@ -168,8 +168,8 @@
     }
     function nilai(c) { return c && c.v !== null && c.v !== undefined && c.v !== '' ? c.v : null; }
     function parseTanggal(raw) {
-      var m = /Date\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)/.exec(raw);
-      return m ? new Date(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]) : null;
+      var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
+      return m ? new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
     }
 
     // toggle kendaraan
