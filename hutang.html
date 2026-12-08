@@ -59,7 +59,7 @@
     .tren.turun { background: var(--green-soft); color: var(--green-ink); }
     .tren.naik { background: var(--red-soft); color: var(--red-ink); }
     .tren.stabil { background: var(--amber-soft); color: var(--amber-ink); }
-    .tren.kosong { background: var(--soft); color: var(--muted); }
+    .tren.belum { background: var(--soft); color: var(--muted); }
     .tren-ket { font-size: 12.5px; color: var(--muted); font-weight: 500; margin-top: 8px; line-height: 1.5; }
     .banding { display: flex; gap: 8px; margin-top: 14px; }
     .banding > div { flex: 1; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 14px; padding: 10px 8px; text-align: center; min-width: 0; }
@@ -217,7 +217,7 @@
       .kepala .kembali { flex-basis: 100%; }
       .kepala h2 { margin: 2px 0 0; font-size: 27px; }
       .kepala .sinkron { flex: 1; margin: 2px 0 0; min-width: 260px; }
-      #setup { grid-column: 1 / -1; }
+      #setup { grid-column: 1 / -1; order: 0; }
       .kiri { display: block; position: sticky; top: 24px; }
       .kanan { display: block; min-width: 0; }
       .sheet { top: 50%; left: 50%; right: auto; bottom: auto; width: 480px; max-height: 86vh; border-radius: 20px; padding: 24px 26px;
@@ -273,7 +273,7 @@
       <div class="card hero" id="kartuSaldo">
         <div class="label" id="heroLabel">Total sisa hutang</div>
         <div class="total" id="heroTotal"><span class="sk" style="display:inline-block;width:180px;height:34px"></span></div>
-        <span class="tren kosong" id="heroTren">–</span>
+        <span class="tren belum" id="heroTren">–</span>
         <div class="tren-ket" id="heroTrenKet"></div>
         <div class="banding" id="heroBanding"></div>
         <div class="arus">
@@ -875,7 +875,7 @@
       $('heroLabel').textContent = M === bulanKini ? 'Total sisa hutang sekarang' : 'Total sisa hutang akhir ' + labelBulan(M);
       $('heroTotal').textContent = semua.length ? rp(kini || 0) : 'Rp 0';
       var tren = hitungTren(M), el = $('heroTren'), ket = '';
-      el.className = 'tren ' + tren.arah;
+      el.className = 'tren ' + (tren.arah === 'kosong' ? 'belum' : tren.arah);
       if (tren.arah === 'kosong') {
         el.textContent = 'Tren belum terbaca';
         ket = 'Tren muncul setelah ada catatan minimal 2 bulan.';
