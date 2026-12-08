@@ -116,7 +116,7 @@
       <input type="number" inputmode="numeric" id="total" placeholder="misal: 200000">
 
       <label>Liter (opsional)</label>
-      <input type="number" inputmode="decimal" step="0.01" id="liter" placeholder="lihat di struk / layar pompa">
+      <input type="text" inputmode="decimal" id="liter" placeholder="lihat di struk / layar pompa">
       <div class="hint" id="hintHarga"></div>
 
       <label>Odometer km (opsional)</label>
@@ -193,7 +193,7 @@
     // hint harga/liter & jarak sejak isi terakhir
     function updateHint() {
       var total = parseFloat(document.getElementById('total').value);
-      var liter = parseFloat(document.getElementById('liter').value);
+      var liter = parseFloat(document.getElementById('liter').value.replace(',', '.'));
       var odo = parseFloat(document.getElementById('odometer').value);
       document.getElementById('hintHarga').textContent =
         total > 0 && liter > 0 ? '≈ ' + rp(total / liter) + ' per liter' : '';
@@ -286,7 +286,7 @@
 
     function simpan() {
       var total = document.getElementById('total').value;
-      var liter = document.getElementById('liter').value;
+      var liter = document.getElementById('liter').value.replace(',', '.').trim();
       var odometer = document.getElementById('odometer').value;
       var fullTank = document.getElementById('fullTank').checked;
       var catatan = document.getElementById('catatan').value;

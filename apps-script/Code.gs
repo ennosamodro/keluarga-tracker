@@ -140,6 +140,9 @@ function doPost(e) {
   if (body.jenis === 'belanja') {
     return doPostBelanja(body);
   }
+  if (body.jenis === 'hutang') {
+    return doPostHutang(body);
+  }
 
   // default: log susu
   var anak = body.anak || 'Kia';
@@ -324,10 +327,100 @@ function doPostBelanja(body) {
 }
 
 function cariBarisBelanja(sheet, id) {
+  return cariBarisId(sheet, id);
+}
+
+function cariBarisId(sheet, id) {
   if (!id || sheet.getLastRow() < 2) return -1;
   var ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
   for (var i = 0; i < ids.length; i++) {
     if (String(ids[i][0]) === String(id)) return i + 2;
   }
   return -1;
+}
+
+// ===== Rekap hutang (BARU) =====
+// Tab Data_Hutang (buku catatan, satu baris = satu kejadian):
+// ID | Dicatat | Tanggal | Platform | Jenis | Nominal (Rp) | Catatan
+// Jenis: Saldo Awal (+) / Tarik (+, ambil hutang lagi) / Bayar (−). Saldo dihitung di halaman.
+// Tab Hutang_Platform (pengaturan skema bayar per platform):
+// Platform | Cicilan/Bulan (Rp) | Jatuh Tempo (tgl) | Diubah
+var KOLOM_HUTANG = ['ID', 'Dicatat', 'Tanggal', 'Platform', 'Jenis', 'Nominal (Rp)', 'Catatan'];
+var KOLOM_HUTANG_PLATFORM = ['Platform', 'Cicilan/Bulan (Rp)', 'Jatuh Tempo (tgl)', 'Diubah'];
+var JENIS_HUTANG = ['Saldo Awal', 'Tarik', 'Bayar'];
+
+// "2026-12-01" -> Date tanpa jam (biar tidak geser hari karena zona waktu)
+function tanggalDariTeks(t) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t || ''));
+  if (!m) return new Date();
+  return new Date(+m[1], +m[2] - 1, +m[3]);
+}
+
+function barisHutang(e) {
+  return [e.id || Utilities.getUuid().slice(0, 8), new Date(), tanggalDariTeks(e.tanggal), e.platform,
+    e.jenisHutang, angkaAtauKosong(e.nominal), e.catatan || ''];
+}
+
+function cekIsianHutang(e) {
+  if (!e.platform) return 'Platform belum dipilih';
+  if (JENIS_HUTANG.indexOf(e.jenisHutang) < 0) return 'Jenis catatan tidak dikenal';
+  if (angkaAtauKosong(e.nominal) === '') return 'Nominal belum diisi';
+  return '';
+}
+
+function doPostHutang(body) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = ambilSheet('Data_Hutang', KOLOM_HUTANG);
+    var aksi = body.aksi;
+
+    if (aksi === 'tambah') {
+      var salah = cekIsianHutang(body);
+      if (salah) return jsonOut({ status: 'error', pesan: salah });
+      if (cariBarisId(sheet, body.id) > 0) return jsonOut({ status: 'duplikat', id: body.id });
+      sheet.appendRow(barisHutang(body));
+      return jsonOut({ status: 'ok', id: body.id });
+    }
+
+    if (aksi === 'tambahBanyak') {
+      // dipakai saat isi saldo awal semua platform sekaligus
+      var daftar = body.daftar || [];
+      var rows = [];
+      for (var i = 0; i < daftar.length; i++) {
+        if (cekIsianHutang(daftar[i])) continue;
+        if (cariBarisId(sheet, daftar[i].id) > 0) continue;
+        rows.push(barisHutang(daftar[i]));
+      }
+      if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, KOLOM_HUTANG.length).setValues(rows);
+      return jsonOut({ status: 'ok', jumlah: rows.length });
+    }
+
+    if (aksi === 'atur') {
+      var setel = ambilSheet('Hutang_Platform', KOLOM_HUTANG_PLATFORM);
+      var nilai = [body.platform, angkaAtauKosong(body.cicilan), angkaAtauKosong(body.jatuhTempo), new Date()];
+      var b = cariBarisId(setel, body.platform);
+      if (b > 0) setel.getRange(b, 1, 1, 4).setValues([nilai]);
+      else setel.appendRow(nilai);
+      return jsonOut({ status: 'ok' });
+    }
+
+    var baris = cariBarisId(sheet, body.id);
+    if (baris < 1) return jsonOut({ status: 'error', pesan: 'Catatan tidak ditemukan' });
+
+    if (aksi === 'edit') {
+      var salahEdit = cekIsianHutang(body);
+      if (salahEdit) return jsonOut({ status: 'error', pesan: salahEdit });
+      // Kolom C-G: Tanggal | Platform | Jenis | Nominal | Catatan. ID & waktu dicatat tetap.
+      sheet.getRange(baris, 3, 1, 5).setValues([[tanggalDariTeks(body.tanggal), body.platform, body.jenisHutang,
+        angkaAtauKosong(body.nominal), body.catatan || '']]);
+    } else if (aksi === 'hapus') {
+      sheet.deleteRow(baris);
+    } else {
+      return jsonOut({ status: 'error', pesan: 'Aksi tidak dikenal' });
+    }
+    return jsonOut({ status: 'ok' });
+  } finally {
+    lock.releaseLock();
+  }
 }

@@ -111,11 +111,11 @@
       <div class="chips" id="chips"></div>
 
       <label>kWh didapat (opsional)</label>
-      <input type="number" inputmode="decimal" step="0.01" id="kwh" placeholder="tertulis di struk token">
+      <input type="text" inputmode="decimal" id="kwh" placeholder="tertulis di struk token">
       <div class="hint" id="hintKwh"></div>
 
       <label>Sisa kWh di meteran sebelum isi (opsional)</label>
-      <input type="number" inputmode="decimal" step="0.01" id="sisa" placeholder="angka di meteran sebelum token dimasukkan">
+      <input type="text" inputmode="decimal" id="sisa" placeholder="angka di meteran sebelum token dimasukkan">
       <div class="hint">Diisi biar bisa hitung pemakaian per hari</div>
 
       <label>Catatan (opsional)</label>
@@ -179,7 +179,7 @@
 
     function updateHint() {
       var nominal = parseFloat(document.getElementById('nominal').value);
-      var kwh = parseFloat(document.getElementById('kwh').value);
+      var kwh = parseFloat(document.getElementById('kwh').value.replace(',', '.'));
       Array.prototype.forEach.call(chipsEl.children, function(b) {
         b.className = +b.dataset.n === nominal ? 'active' : '';
       });
@@ -285,8 +285,8 @@
 
     function simpan() {
       var nominal = document.getElementById('nominal').value;
-      var kwh = document.getElementById('kwh').value;
-      var sisa = document.getElementById('sisa').value;
+      var kwh = document.getElementById('kwh').value.replace(',', '.').trim();
+      var sisa = document.getElementById('sisa').value.replace(',', '.').trim();
       var catatan = document.getElementById('catatan').value;
       var errEl = document.getElementById('errorMsg');
       var btn = document.getElementById('btnSimpan');

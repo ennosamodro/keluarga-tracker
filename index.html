@@ -100,6 +100,11 @@
         <div class="judul">Token listrik</div>
         <div class="ket" id="ketToken">&nbsp;</div>
       </a>
+      <a class="tile" href="hutang.html">
+        <div class="ikon">💳</div>
+        <div class="judul">Rekap hutang</div>
+        <div class="ket" id="ketHutang">&nbsp;</div>
+      </a>
     </div>
   </div>
 
@@ -161,6 +166,18 @@
         return c[2] && c[2].v && tgl(c[1]) && (!c[7] || !c[7].v || c[7].v === 'Belum');
       }).length;
       document.getElementById('ketBelanja').textContent = n + ' belum terbeli';
+    }).catch(function() {});
+
+    // hutang: total sisa (kolom E = jenis, F = nominal; Bayar mengurangi)
+    ambil('Data_Hutang').then(function(rows) {
+      var sisa = 0, ada = false;
+      rows.forEach(function(r) {
+        var c = r.c, jenis = c[4] && c[4].v, n = c[5] && c[5].v;
+        if (typeof n !== 'number' || ['Saldo Awal', 'Tarik', 'Bayar'].indexOf(jenis) < 0) return;
+        ada = true;
+        sisa += jenis === 'Bayar' ? -n : n;
+      });
+      document.getElementById('ketHutang').textContent = ada ? 'sisa ' + rpPendek(Math.max(0, Math.round(sisa))) : 'isi saldo awal';
     }).catch(function() {});
   </script>
 </body>
