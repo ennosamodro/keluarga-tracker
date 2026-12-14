@@ -1,175 +1,168 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#f7f4f0">
   <title>Keluarga Tracker</title>
+  <link rel="stylesheet" href="gaya.css">
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      width: 100%;
-      font-family: -apple-system, sans-serif;
-      color: #4a4a4a;
-      background: #fdf6f0;
-    }
-    .wrap { max-width: 420px; margin: 0 auto; padding: 28px 16px 40px; }
-    h1 { margin: 0 0 4px; font-size: 24px; color: #5b7c8a; }
-    .sub { color: #a89b93; font-size: 14px; margin-bottom: 22px; }
+    .wrap { max-width: 520px; }
+    .kepala-menu { margin-bottom: 18px; }
+    .kepala-menu h1 { margin: 0; font-size: 26px; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; }
+    .kepala-menu .tgl { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 2px; }
 
-    .seksi { font-size: 13px; font-weight: 700; color: #a89b93; text-transform: uppercase; letter-spacing: 0.04em; margin: 22px 4px 10px; }
+    .susu-cepat { display: flex; align-items: center; gap: 14px; background: var(--ink); color: #fff; text-decoration: none; border-radius: 20px; padding: 18px;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.25); }
+    .susu-cepat .ikon { width: 52px; height: 52px; border-radius: 16px; background: rgba(255,255,255,0.12); display: grid; place-items: center; font-size: 28px; flex: none; }
+    .susu-cepat .judul { font-size: 18px; font-weight: 800; }
+    .susu-cepat .ket { font-size: 13px; color: #cbd5e1; font-weight: 600; margin-top: 2px; }
+    .susu-cepat .panah { margin-left: auto; font-size: 22px; font-weight: 800; color: #94a3b8; }
+    .lupa { display: block; text-align: center; font-size: 13px; font-weight: 700; color: var(--mid); text-decoration: none; padding: 10px; }
+    .lupa b { color: var(--blue); }
 
-    .utama {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      background: #f4b8ab;
-      color: white;
-      text-decoration: none;
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 3px 10px rgba(244,184,171,0.45);
-    }
-    .utama .ikon { font-size: 34px; }
-    .utama .judul { font-size: 18px; font-weight: 700; }
-    .utama .ket { font-size: 13px; opacity: 0.9; margin-top: 2px; }
-
+    .seksi { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 20px 4px 10px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .tile {
-      display: block;
-      background: white;
-      border-radius: 16px;
-      padding: 16px;
-      text-decoration: none;
-      color: #4a4a4a;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-      transition: transform 0.12s;
+    .tile { display: flex; flex-direction: column; background: var(--card); border: 1px solid #ece7e1; border-radius: 18px; padding: 15px; text-decoration: none; color: var(--text);
+      box-shadow: 0 1px 3px rgba(15,23,42,0.04); min-height: 118px; }
+    .tile .ikon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 21px; }
+    .tile .judul { font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 10px; }
+    .tile .ket { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .tile .ket .sk { display: inline-block; width: 70%; height: 11px; vertical-align: middle; }
+    .tile .ket.perlu { color: var(--orange, #c2410c); }
+    .i-biru { background: var(--blue-soft); } .i-pink { background: var(--pink-soft); } .i-hijau { background: var(--green-soft); }
+    .i-kuning { background: var(--amber-soft); } .i-merah { background: var(--red-soft); } .i-abu { background: var(--soft); }
+    @media (min-width: 900px) {
+      .wrap { max-width: 880px; padding-top: 40px; }
+      .grid { grid-template-columns: repeat(4, 1fr); }
+      .atas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; }
+      .kepala-menu { margin: 0; }
     }
-    .tile:active, .utama:active { transform: scale(0.97); }
-    .tile .ikon { font-size: 26px; }
-    .tile .judul { font-size: 15px; font-weight: 700; color: #5b7c8a; margin-top: 8px; }
-    .tile .ket { font-size: 12px; color: #a89b93; margin-top: 2px; min-height: 15px; font-variant-numeric: tabular-nums; }
+    @media (hover: hover) and (pointer: fine) {
+      .tile:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px rgba(15,23,42,0.07); }
+      .susu-cepat:hover { background: #1e293b; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>🏠 Keluarga Tracker</h1>
-    <div class="sub" id="tanggal"></div>
-
-    <a class="utama" href="tap.html">
-      <div class="ikon">🍼</div>
-      <div>
-        <div class="judul">Kia minum susu</div>
-        <div class="ket">Pencet = langsung tercatat jam sekarang</div>
+    <div class="atas">
+      <div class="kepala-menu">
+        <h1>🏠 Keluarga Tracker</h1>
+        <div class="tgl" id="tanggal"></div>
       </div>
-    </a>
+      <div>
+        <a class="susu-cepat tekan" href="tap.html">
+          <div class="ikon">🍼</div>
+          <div>
+            <div class="judul">Kia minum susu</div>
+            <div class="ket" id="ketCepat">Pencet = langsung tercatat jam sekarang</div>
+          </div>
+          <div class="panah">›</div>
+        </a>
+        <a class="lupa" href="susu.html#susulan">Lupa catat tadi? <b>Catat dengan jam lain →</b></a>
+      </div>
+    </div>
 
     <div class="seksi">Anak</div>
     <div class="grid">
-      <a class="tile" href="susu.html">
-        <div class="ikon">📋</div>
+      <a class="tile tekan" href="susu.html">
+        <div class="ikon i-pink">📋</div>
         <div class="judul">Riwayat susu</div>
-        <div class="ket" id="ketSusu">&nbsp;</div>
+        <div class="ket" id="ketSusu"><span class="sk"></span></div>
       </a>
-      <a class="tile" href="timbang.html">
-        <div class="ikon">⚖️</div>
+      <a class="tile tekan" href="timbang.html">
+        <div class="ikon i-biru">⚖️</div>
         <div class="judul">Timbang</div>
-        <div class="ket">Berat & tinggi</div>
+        <div class="ket" id="ketTimbang">Berat & tinggi</div>
       </a>
-      <a class="tile" href="kurva.html">
-        <div class="ikon">📈</div>
-        <div class="judul">Kurva</div>
+      <a class="tile tekan" href="kurva.html">
+        <div class="ikon i-hijau">📈</div>
+        <div class="judul">Kurva tumbuh</div>
         <div class="ket">vs standar WHO</div>
       </a>
     </div>
 
     <div class="seksi">Rumah</div>
     <div class="grid">
-      <a class="tile" href="belanja.html">
-        <div class="ikon">🛍️</div>
+      <a class="tile tekan" href="belanja.html">
+        <div class="ikon i-kuning">🛍️</div>
         <div class="judul">Pengajuan belanja</div>
-        <div class="ket" id="ketBelanja">&nbsp;</div>
+        <div class="ket" id="ketBelanja"><span class="sk"></span></div>
       </a>
-      <a class="tile" href="bensin.html">
-        <div class="ikon">⛽</div>
+      <a class="tile tekan" href="bensin.html">
+        <div class="ikon i-merah">⛽</div>
         <div class="judul">Bensin</div>
-        <div class="ket" id="ketBensin">&nbsp;</div>
+        <div class="ket" id="ketBensin"><span class="sk"></span></div>
       </a>
-      <a class="tile" href="token.html">
-        <div class="ikon">⚡</div>
+      <a class="tile tekan" href="token.html">
+        <div class="ikon i-kuning">⚡</div>
         <div class="judul">Token listrik</div>
-        <div class="ket" id="ketToken">&nbsp;</div>
+        <div class="ket" id="ketToken"><span class="sk"></span></div>
       </a>
-      <a class="tile" href="hutang.html">
-        <div class="ikon">💳</div>
+      <a class="tile tekan" href="hutang.html">
+        <div class="ikon i-abu">💳</div>
         <div class="judul">Rekap hutang</div>
-        <div class="ket" id="ketHutang">&nbsp;</div>
+        <div class="ket" id="ketHutang"><span class="sk"></span></div>
       </a>
     </div>
   </div>
 
+  <script src="bersama.js"></script>
   <script>
-    var SHEET_ID = '1aBhGNP7LP9D0Ig38mA1HVwYiEwAhL07UO6Zp792h40A';
-
-    document.getElementById('tanggal').textContent =
-      new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-    function ambil(sheet) {
-      var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=' + sheet;
-      return fetch(url).then(function(r) { return r.text(); }).then(function(text) {
-        var json = JSON.parse(text.substring(text.indexOf('(') + 1, text.lastIndexOf(')')));
-        return json.status === 'error' ? [] : json.table.rows;
-      });
-    }
-    function tgl(c) {
-      var m = c && c.v && /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(c.v);
-      return m ? new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
-    }
-    function rpPendek(n) {
-      if (n >= 1000000) return 'Rp ' + (n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
-      if (n >= 1000) return 'Rp ' + Math.round(n / 1000) + 'rb';
-      return 'Rp ' + n;
-    }
     var now = new Date();
-    function hariIni(d) { return d && d.toDateString() === now.toDateString(); }
+    document.getElementById('tanggal').textContent =
+      now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    function isi(id, teks) { document.getElementById(id).textContent = teks; }
     function bulanIni(d) { return d && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }
+    function gagal(id) { return function() { isi(id, 'gagal memuat'); }; }
 
     // susu: berapa kali hari ini + jam terakhir
-    ambil('Log_Susu_Kia').then(function(rows) {
-      var hari = rows.map(function(r) { return tgl(r.c[0]); }).filter(hariIni);
+    KT.ambil('Log_Susu_Kia').then(function(rows) {
+      var hari = rows.map(function(r) { return KT.tgl(r.c[0]); }).filter(function(d) { return d && KT.samaHari(d, now); })
+        .sort(function(a, b) { return a - b; });
       var ket = hari.length + ' kali hari ini';
       if (hari.length) {
         var t = hari[hari.length - 1];
-        ket += ' · ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+        ket += ' · ' + KT.jam(t);
+        var menit = Math.round((now - t) / 60000);
+        isi('ketCepat', 'Terakhir ' + KT.jam(t) + ' (' + (menit < 60 ? menit + ' menit' : Math.floor(menit / 60) + ' jam ' + (menit % 60) + ' mnt') + ' lalu)');
       }
-      document.getElementById('ketSusu').textContent = ket;
+      isi('ketSusu', ket);
+    }).catch(gagal('ketSusu'));
+
+    // timbang: data terakhir
+    KT.ambil('Data_Timbang').then(function(rows) {
+      var akhir = null;
+      rows.forEach(function(r) { var d = KT.tgl(r.c[0]); if (d && (!akhir || d > akhir)) akhir = d; });
+      if (akhir) isi('ketTimbang', 'terakhir ' + KT.labelHari(akhir).replace('Hari ini', 'hari ini').replace('Kemarin', 'kemarin'));
     }).catch(function() {});
 
-    // bensin & token: total bulan ini (kolom B = kendaraan di bensin, jadi nominal di kolom C)
-    function totalBulan(sheet, kolomNominal, elId) {
-      ambil(sheet).then(function(rows) {
+    // bensin & token: total bulan ini
+    function totalBulan(sheet, kolomNominal, id) {
+      KT.ambil(sheet).then(function(rows) {
         var total = 0;
         rows.forEach(function(r) {
           var c = r.c;
-          if (bulanIni(tgl(c[0])) && c[kolomNominal] && typeof c[kolomNominal].v === 'number') total += c[kolomNominal].v;
+          if (bulanIni(KT.tgl(c[0])) && c[kolomNominal] && typeof c[kolomNominal].v === 'number') total += c[kolomNominal].v;
         });
-        document.getElementById(elId).textContent = rpPendek(total) + ' bulan ini';
-      }).catch(function() {});
+        isi(id, KT.rpPendek(total) + ' bulan ini');
+      }).catch(gagal(id));
     }
     totalBulan('Data_Bensin', 2, 'ketBensin');
     totalBulan('Data_Token', 1, 'ketToken');
 
-    // pengajuan belanja: berapa barang yang masih menunggu (kolom C = nama, H = status)
-    ambil('Data_Belanja').then(function(rows) {
+    // belanja: barang yang masih menunggu
+    KT.ambil('Data_Belanja', { cekKolom: [2, 'Nama'] }).then(function(rows) {
       var n = rows.filter(function(r) {
         var c = r.c;
-        return c[2] && c[2].v && tgl(c[1]) && (!c[7] || !c[7].v || c[7].v === 'Belum');
+        return c[2] && c[2].v && KT.tgl(c[1]) && (!c[7] || !c[7].v || c[7].v === 'Belum');
       }).length;
-      document.getElementById('ketBelanja').textContent = n + ' belum terbeli';
-    }).catch(function() {});
+      isi('ketBelanja', n + ' belum terbeli');
+    }).catch(gagal('ketBelanja'));
 
     // hutang: total sisa (kolom E = jenis, F = nominal; Bayar mengurangi)
-    ambil('Data_Hutang').then(function(rows) {
+    KT.ambil('Data_Hutang', { cekKolom: [4, 'Jenis'] }).then(function(rows) {
       var sisa = 0, ada = false;
       rows.forEach(function(r) {
         var c = r.c, jenis = c[4] && c[4].v, n = c[5] && c[5].v;
@@ -177,8 +170,8 @@
         ada = true;
         sisa += jenis === 'Bayar' ? -n : n;
       });
-      document.getElementById('ketHutang').textContent = ada ? 'sisa ' + rpPendek(Math.max(0, Math.round(sisa))) : 'isi saldo awal';
-    }).catch(function() {});
+      isi('ketHutang', ada ? 'sisa ' + KT.rpPendek(Math.max(0, Math.round(sisa))) : 'isi saldo awal');
+    }).catch(gagal('ketHutang'));
   </script>
 </body>
 </html>

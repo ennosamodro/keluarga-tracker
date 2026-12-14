@@ -1,239 +1,164 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
-  <title>Catat Berat Badan</title>
+  <meta name="theme-color" content="#f7f4f0">
+  <title>Timbang Badan</title>
+  <link rel="stylesheet" href="gaya.css">
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      width: 100%;
-      font-family: -apple-system, sans-serif;
-      color: #4a4a4a;
-      background: #fdf6f0;
-    }
-    .wrap { max-width: 400px; margin: 0 auto; padding: 28px 20px 40px; }
-    h2 { margin: 0 0 4px; color: #5b7c8a; }
-    .sub { color: #a89b93; font-size: 14px; margin-bottom: 24px; }
-
-    .card {
-      background: white;
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-      margin-bottom: 16px;
-    }
-
-    label { display: block; font-weight: 600; margin-top: 16px; margin-bottom: 6px; color: #6b6b6b; font-size: 14px; }
-    label:first-child { margin-top: 0; }
-    input, textarea {
-      width: 100%;
-      padding: 12px 14px;
-      font-size: 16px;
-      border: 1.5px solid #eee2d8;
-      border-radius: 12px;
-      background: #fffdfb;
-      color: #4a4a4a;
-      font-family: inherit;
-    }
-    input:focus, textarea:focus { outline: none; border-color: #a8cdd7; }
-
-    .toggle { display: flex; gap: 10px; }
-    .toggle button {
-      flex: 1;
-      background: #f5f0ea;
-      color: #9a8f83;
-      font-weight: 700;
-      padding: 14px;
-      border: none;
-      border-radius: 14px;
-      font-size: 16px;
-      transition: all 0.15s;
-    }
-    .toggle button.active { background: #f4b8ab; color: white; box-shadow: 0 3px 8px rgba(244,184,171,0.4); }
-
-    .riwayat-card {
-      background: #f5f0ea;
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 14px;
-      color: #7a7268;
-      margin-top: 14px;
-    }
-    .riwayat-card b { color: #5b7c8a; font-size: 16px; }
-
-    button.submit {
-      width: 100%;
-      margin-top: 20px;
-      padding: 16px;
-      font-size: 16px;
-      font-weight: 700;
-      background: #a8cdd7;
-      color: white;
-      border: none;
-      border-radius: 14px;
-      transition: all 0.2s;
-    }
-    button.submit:disabled { background: #cdd8db; }
-
-    .konfirmasi {
-      display: none;
-      text-align: center;
-      padding: 28px 16px;
-    }
-    .konfirmasi .ikon { font-size: 44px; }
-    .konfirmasi .teks { font-size: 20px; font-weight: 700; color: #5b7c8a; margin-top: 8px; }
-    .konfirmasi .detail { font-size: 14px; color: #a89b93; margin-top: 4px; }
-    .konfirmasi button {
-      margin-top: 20px;
-      padding: 12px 24px;
-      background: #f5f0ea;
-      color: #7a7268;
-      border: none;
-      border-radius: 12px;
-      font-weight: 600;
-    }
-
-    #errorMsg { color: #e07856; font-size: 14px; text-align: center; margin-top: 10px; display: none; }
+    .dua { display: flex; gap: 10px; }
+    .dua > div { flex: 1; min-width: 0; }
+    .terakhir { display: flex; gap: 8px; }
+    .terakhir .stat .angka { font-size: 19px; }
+    .selisih { font-size: 11.5px; font-weight: 800; margin-top: 3px; }
+    .naik { color: var(--green); } .turun { color: var(--red); } .sama { color: var(--muted); }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div style="text-align:left;margin-bottom:14px;"><a href="index.html" style="font-size:14px;color:#5b7c8a;text-decoration:none;font-weight:600;">← Menu utama</a></div>
-    <h2>⚖️ Catat Berat Badan</h2>
-    <div class="sub">Pilih anak, isi berat, submit</div>
+  <div class="wrap dua-kolom">
+    <header class="kepala">
+      <a class="kembali" href="index.html">← Menu utama</a>
+      <h1 class="judul-hal">⚖️ Timbang Badan</h1>
+      <div class="sub-hal">Berat & tinggi Kaif dan Kia</div>
+    </header>
 
-    <div class="card" id="formCard">
-      <label>Anak</label>
-      <div class="toggle">
-        <button type="button" id="btnKaif" onclick="pilihAnak('Kaif')">Kaif</button>
-        <button type="button" id="btnKia" onclick="pilihAnak('Kia')">Kia</button>
+    <div class="kiri-kolom">
+      <div class="card">
+        <span class="lbl">Anak</span>
+        <div class="toggle">
+          <button type="button" id="btnKaif" onclick="pilihAnak('Kaif')">Kaif</button>
+          <button type="button" id="btnKia" onclick="pilihAnak('Kia')">Kia</button>
+        </div>
+
+        <div class="dua">
+          <div>
+            <label class="lbl" for="berat">Berat</label>
+            <div class="input-satuan"><input type="text" inputmode="decimal" id="berat" placeholder="12,4" oninput="cekForm()"><span class="s">kg</span></div>
+          </div>
+          <div>
+            <label class="lbl" for="tinggi">Tinggi</label>
+            <div class="input-satuan"><input type="text" inputmode="decimal" id="tinggi" placeholder="85,5" oninput="cekForm()"><span class="s">cm</span></div>
+          </div>
+        </div>
+        <div class="hint" id="hintUkur">Isi salah satu atau dua-duanya.</div>
+
+        <span class="lbl">Kapan ditimbang?</span>
+        <div id="kapan"></div>
+
+        <label class="lbl" for="catatan">Catatan <span class="ops">(opsional)</span></label>
+        <input type="text" id="catatan" placeholder="misal: habis sakit, nafsu makan turun">
+
+        <button class="utama" id="btnSimpan" onclick="simpan()" disabled><span class="putar"></span><span class="teks">Simpan</span></button>
+        <div class="err" id="err"></div>
       </div>
-
-      <div class="riwayat-card" id="riwayat">Pilih anak dulu buat lihat data terakhir</div>
-
-      <label>Berat (kg) — opsional</label>
-      <input type="text" inputmode="decimal" id="berat" placeholder="misal: 12,4">
-
-      <label>Tinggi (cm) — opsional</label>
-      <input type="text" inputmode="decimal" id="tinggi" placeholder="misal: 85,5">
-
-      <label>Catatan — opsional</label>
-      <textarea id="catatan" rows="2" placeholder="misal: abis sakit, nafsu makan turun"></textarea>
-
-      <button class="submit" id="btnSimpan" onclick="simpan()">Simpan</button>
-      <div id="errorMsg"></div>
     </div>
 
-    <div class="card konfirmasi" id="konfirmasiCard">
-      <div class="ikon">✅</div>
-      <div class="teks" id="konfirmasiTeks"></div>
-      <div class="detail" id="konfirmasiDetail"></div>
-      <a href="kurva.html" style="display:block;margin-top:16px;font-size:14px;color:#5b7c8a;text-decoration:none;font-weight:600;">Lihat kurva pertumbuhan →</a>
-      <button onclick="isiLagi()">Isi lagi</button>
+    <div class="kanan-kolom">
+      <div class="card">
+        <div class="judul-kartu"><h3 id="judulRiwayat">Riwayat</h3><a class="tautan" href="kurva.html">Kurva WHO →</a></div>
+        <div id="ringkas"></div>
+        <div id="riwayat"><div class="kosong">Pilih anak dulu.</div></div>
+      </div>
     </div>
   </div>
 
+  <script src="bersama.js"></script>
   <script>
-    var SHEET_ID = '1aBhGNP7LP9D0Ig38mA1HVwYiEwAhL07UO6Zp792h40A';
-    var API_URL = 'https://script.google.com/macros/s/AKfycbz2fNoY5c2wW1BhZtxJZcnKEAtFGDWbvCiZQCot-GjrS-GIf8oS_TqN74gErDNMWcwGww/exec';
-    var anakDipilih = null;
+    var $ = function(id) { return document.getElementById(id); };
+    var anakDipilih = localStorage.getItem('timbangAnak') || null;
+    var semua = [];   // {waktu, anak, berat, tinggi, catatan}
+    var sudahMuat = false, baruId = null;
+    var kapan = KT.pilihWaktu('kapan', { mode: 'waktu', ketDefault: 'pakai waktu sekarang' });
+
+    function cekForm() {
+      var ada = KT.desimalDari($('berat').value) !== null || KT.desimalDari($('tinggi').value) !== null;
+      $('btnSimpan').disabled = !anakDipilih || !ada;
+      $('err').textContent = '';
+      var akhir = terakhir();
+      var b = KT.desimalDari($('berat').value);
+      $('hintUkur').innerHTML = !anakDipilih ? 'Pilih anak dulu.' :
+        (b !== null && akhir && akhir.berat != null ? 'Terakhir ' + KT.angka1(akhir.berat) + ' kg → <b>' + (b - akhir.berat >= 0 ? '+' : '') + KT.angka1(b - akhir.berat) + ' kg</b>' : 'Isi salah satu atau dua-duanya.');
+    }
+    function terakhir() {
+      var list = semua.filter(function(d) { return d.anak === anakDipilih && d.berat != null; });
+      return list[list.length - 1] || null;
+    }
 
     function pilihAnak(nama) {
       anakDipilih = nama;
-      document.getElementById('btnKaif').className = nama === 'Kaif' ? 'active' : '';
-      document.getElementById('btnKia').className = nama === 'Kia' ? 'active' : '';
+      localStorage.setItem('timbangAnak', nama);
+      $('btnKaif').className = nama === 'Kaif' ? 'active' : '';
+      $('btnKia').className = nama === 'Kia' ? 'active' : '';
+      render();
+      cekForm();
+    }
 
-      var el = document.getElementById('riwayat');
-      el.textContent = 'Memuat data terakhir ' + nama + '...';
+    function muat() {
+      return KT.ambil('Data_Timbang').then(function(rows) {
+        semua = rows.map(function(r) {
+          var c = r.c;
+          return { waktu: KT.tgl(c[0]), anak: KT.nilai(c[1]), berat: typeof KT.nilai(c[2]) === 'number' ? KT.nilai(c[2]) : null,
+            tinggi: typeof KT.nilai(c[3]) === 'number' ? KT.nilai(c[3]) : null, catatan: KT.nilai(c[4]) || '' };
+        }).filter(function(d) { return d.waktu && d.anak; }).sort(function(a, b) { return a.waktu - b.waktu; });
+        sudahMuat = true;
+        render(); cekForm();
+      }).catch(function() { $('riwayat').innerHTML = '<div class="kosong">Riwayat gagal dimuat (tetap bisa isi form).</div>'; });
+    }
 
-      var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&sheet=Data_Timbang';
-      fetch(url)
-        .then(function(res) { return res.text(); })
-        .then(function(text) {
-          var json = JSON.parse(text.substring(text.indexOf('(') + 1, text.lastIndexOf(')')));
-          var rows = json.table.rows;
-          var terakhir = null;
-
-          for (var i = rows.length - 1; i >= 0; i--) {
-            var r = rows[i].c;
-            if (r[1] && r[1].v === nama) {
-              var raw = r[0].v;
-              var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
-              var d = m ? new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]), parseInt(m[4] || 0), parseInt(m[5] || 0), parseInt(m[6] || 0)) : null;
-              terakhir = {
-                tanggal: d ? d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-',
-                berat: r[2] ? r[2].v : '-',
-                tinggi: r[3] ? r[3].v : ''
-              };
-              break;
-            }
-          }
-
-          if (terakhir) {
-            el.innerHTML = 'Terakhir: <b>' + terakhir.berat + ' kg</b>' +
-              (terakhir.tinggi ? ' &middot; ' + terakhir.tinggi + ' cm' : '') + '<br>' + terakhir.tanggal;
-          } else {
-            el.textContent = 'Belum ada data ' + nama + ' tercatat.';
-          }
-        })
-        .catch(function() {
-          el.textContent = 'Gagal memuat riwayat (tetap bisa isi form).';
-        });
+    function render() {
+      if (!anakDipilih) return;
+      $('judulRiwayat').textContent = 'Riwayat ' + anakDipilih;
+      if (!sudahMuat) { $('riwayat').innerHTML = '<div class="sk sk-baris"></div><div class="sk sk-baris" style="width:70%"></div>'; return; }
+      var list = semua.filter(function(d) { return d.anak === anakDipilih; });
+      var b = list.filter(function(d) { return d.berat != null; }), t = list.filter(function(d) { return d.tinggi != null; });
+      function stat(arr, kunci, satuan) {
+        if (!arr.length) return '<div class="stat"><div class="angka">–</div><div class="label">' + (kunci === 'berat' ? 'berat' : 'tinggi') + '</div></div>';
+        var a = arr[arr.length - 1][kunci], p = arr.length > 1 ? arr[arr.length - 2][kunci] : null, s = '';
+        if (p !== null) { var d = a - p; s = '<div class="selisih ' + (d > 0 ? 'naik">▲ ' : d < 0 ? 'turun">▼ ' : 'sama">') + (d ? KT.angka1(Math.abs(d)) + ' ' + satuan : 'sama') + '</div>'; }
+        return '<div class="stat"><div class="angka">' + KT.angka1(a) + ' ' + satuan + '</div><div class="label">' + (kunci === 'berat' ? 'berat' : 'tinggi') + ' terakhir</div>' + s + '</div>';
+      }
+      $('ringkas').innerHTML = list.length ? '<div class="terakhir" style="margin-bottom:10px">' + stat(b, 'berat', 'kg') + stat(t, 'tinggi', 'cm') + '</div>' : '';
+      if (!list.length) { $('riwayat').innerHTML = '<div class="kosong">Belum ada data ' + anakDipilih + '.</div>'; return; }
+      var tampil = list.slice(-8).reverse();
+      $('riwayat').innerHTML = tampil.map(function(d) {
+        var nilai = [];
+        if (d.berat != null) nilai.push(KT.angka1(d.berat) + ' kg');
+        if (d.tinggi != null) nilai.push(KT.angka1(d.tinggi) + ' cm');
+        return '<div class="baris" data-t="' + d.waktu.getTime() + '"><div class="kiri"><div class="t1">' +
+          d.waktu.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + '</div>' +
+          '<div class="t2">' + KT.jam(d.waktu) + (d.catatan ? ' · ' + KT.esc(d.catatan) : '') + '</div></div>' +
+          '<div class="kanan">' + nilai.join(' · ') + '</div></div>';
+      }).join('') + (list.length > 8 ? '<div class="kaki-daftar">8 terakhir · semua ada di <a class="tautan" href="kurva.html">kurva</a></div>' : '');
+      if (baruId) { KT.sorot(document.querySelector('.baris[data-t="' + baruId + '"]')); baruId = null; }
     }
 
     function simpan() {
-      var berat = document.getElementById('berat').value.replace(',', '.').trim();
-      var tinggi = document.getElementById('tinggi').value.replace(',', '.').trim();
-      var catatan = document.getElementById('catatan').value;
-      var errEl = document.getElementById('errorMsg');
-      var btn = document.getElementById('btnSimpan');
-      errEl.style.display = 'none';
-
-      if (!anakDipilih) {
-        errEl.textContent = 'Pilih anaknya dulu ya';
-        errEl.style.display = 'block';
-        return;
-      }
-      if (!berat && !tinggi) {
-        errEl.textContent = 'Isi berat atau tinggi minimal salah satu';
-        errEl.style.display = 'block';
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan...';
-
-      fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ jenis: 'timbang', anak: anakDipilih, berat: berat, tinggi: tinggi, catatan: catatan })
-      })
-        .then(tampilkanKonfirmasi)
-        .catch(tampilkanKonfirmasi);
-
-      function tampilkanKonfirmasi() {
-        var detail = [];
-        if (berat) detail.push(berat + ' kg');
-        if (tinggi) detail.push(tinggi + ' cm');
-        document.getElementById('konfirmasiTeks').textContent = anakDipilih + ' tersimpan!';
-        document.getElementById('konfirmasiDetail').textContent = detail.join(' · ');
-        document.getElementById('formCard').style.display = 'none';
-        document.getElementById('konfirmasiCard').style.display = 'block';
-      }
+      var berat = KT.desimalDari($('berat').value), tinggi = KT.desimalDari($('tinggi').value);
+      if (!anakDipilih) { $('err').textContent = 'Pilih anaknya dulu ya'; return; }
+      if (berat === null && tinggi === null) { $('err').textContent = 'Isi berat atau tinggi minimal salah satu'; return; }
+      if ((berat !== null && (berat <= 0 || berat > 80)) || (tinggi !== null && (tinggi <= 20 || tinggi > 200))) { $('err').textContent = 'Angkanya kelihatan tidak wajar, cek lagi ya'; return; }
+      var salah = kapan.cek(); if (salah) { $('err').textContent = salah; return; }
+      var catatan = $('catatan').value.trim(), waktu = kapan.tanggal(), btn = $('btnSimpan');
+      KT.tombolMemuat(btn, true);
+      KT.kirim({ jenis: 'timbang', anak: anakDipilih, berat: berat === null ? '' : berat, tinggi: tinggi === null ? '' : tinggi, catatan: catatan, waktu: kapan.nilai() || '' })
+        .then(function() {
+          KT.getar();
+          semua.push({ waktu: waktu, anak: anakDipilih, berat: berat, tinggi: tinggi, catatan: catatan });
+          semua.sort(function(a, b) { return a.waktu - b.waktu; });
+          baruId = waktu.getTime();
+          $('berat').value = ''; $('tinggi').value = ''; $('catatan').value = '';
+          kapan.reset();
+          render();
+          var det = []; if (berat !== null) det.push(KT.angka1(berat) + ' kg'); if (tinggi !== null) det.push(KT.angka1(tinggi) + ' cm');
+          KT.toast('✓ ' + anakDipilih + ' tersimpan · ' + det.join(' · '));
+        })
+        .catch(function() { KT.toast('Gagal tersimpan. Cek sinyal lalu coba lagi.', { gagal: true }); })
+        .then(function() { KT.tombolMemuat(btn, false); cekForm(); });
     }
 
-    function isiLagi() {
-      document.getElementById('konfirmasiCard').style.display = 'none';
-      document.getElementById('formCard').style.display = 'block';
-      document.getElementById('berat').value = '';
-      document.getElementById('tinggi').value = '';
-      document.getElementById('catatan').value = '';
-      document.getElementById('btnSimpan').disabled = false;
-      document.getElementById('btnSimpan').textContent = 'Simpan';
-      if (anakDipilih) pilihAnak(anakDipilih);
-    }
+    if (anakDipilih) pilihAnak(anakDipilih);
+    muat();
   </script>
 </body>
 </html>

@@ -1,187 +1,198 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
-  <title>Dashboard Susu Kia</title>
+  <meta name="theme-color" content="#f7f4f0">
+  <title>Susu Kia</title>
+  <link rel="stylesheet" href="gaya.css">
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      font-family: -apple-system, sans-serif;
-      color: #4a4a4a;
-      background: #fdf6f0;
-    }
-    .wrap {
-      max-width: 420px;
-      margin: 0 auto;
-      padding: 24px 16px;
-      text-align: center;
-    }
-    h2 { color: #5b7c8a; margin-bottom: 4px; }
-    .sub { color: #a89b93; font-size: 14px; margin-bottom: 20px; }
-    .total {
-      background: white;
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    }
-    .total .angka { font-size: 40px; font-weight: 700; color: #5b7c8a; }
-    .total .label { font-size: 13px; color: #a89b93; }
-    .item {
-      background: white;
-      border-radius: 12px;
-      padding: 12px 16px;
-      margin-bottom: 8px;
-      font-size: 16px;
-      font-weight: 600;
-      text-align: left;
-    }
-    .grafik {
-      background: white;
-      border-radius: 16px;
-      padding: 16px;
-      margin-top: 24px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    }
-    .grafik h3 { margin: 0 0 16px; font-size: 14px; color: #7a7268; text-align: left; }
-    .bar-chart {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      height: 120px;
-      gap: 4px;
-      width: 100%;
-    }
-    .bar-col {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      height: 100%;
-    }
-    .bar {
-      width: 100%;
-      background: #a8cdd7;
-      border-radius: 6px 6px 0 0;
-      min-height: 4px;
-      transition: height 0.3s;
-    }
-    .bar.hari-ini { background: #f4b8ab; }
-    .bar-angka { font-size: 11px; font-weight: 700; color: #7a7268; margin-bottom: 4px; }
-    .bar-label { font-size: 9px; color: #a89b93; margin-top: 6px; white-space: nowrap; }
-    #loading { color: #a89b93; padding: 40px 0; }
-    .nav-lain { display: flex; gap: 10px; margin-top: 24px; }
-    .nav-lain a {
-      flex: 1;
-      background: white;
-      border-radius: 14px;
-      padding: 14px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #5b7c8a;
-      text-decoration: none;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    }
+    .hero { display: flex; align-items: center; gap: 16px; }
+    .hero .angka-besar { font-size: 52px; font-weight: 800; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+    .hero .label { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+    .hero .kanan { margin-left: auto; text-align: right; }
+    .hero .kanan b { display: block; font-size: 20px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .hero .kanan span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .jarak { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--soft); font-size: 13.5px; font-weight: 600; color: var(--mid); line-height: 1.5; }
+    .jarak b { color: var(--ink); }
+
+    .nav-hari { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .nav-hari button { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; width: 42px; height: 42px; font-size: 19px; font-weight: 800; color: var(--ink); }
+    .nav-hari button:disabled { opacity: 0.3; }
+    .nav-hari .nm { text-align: center; font-weight: 800; color: var(--ink); font-size: 16px; }
+    .nav-hari .nm small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    .jam-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .jam-list .j { background: #f8fafc; border: 1px solid #eef2f6; border-radius: 12px; padding: 10px 6px; text-align: center; transition: background-color 600ms ease; }
+    .jam-list .j b { display: block; font-size: 18px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .jam-list .j small { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .jam-list .j.sorot { background: #fef9c3; }
+
+    .bar-chart { display: flex; align-items: flex-end; justify-content: space-between; height: 150px; gap: 6px; }
+    .bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; background: none; border: none; padding: 0; }
+    .bar { width: 100%; max-width: 44px; background: #cbd5e1; border-radius: 8px 8px 3px 3px; min-height: 4px; transform-origin: bottom; transition: height 300ms var(--ease-out), background-color 160ms ease; }
+    .bar-col.dipilih .bar { background: var(--ink); }
+    .bar-angka { font-size: 12px; font-weight: 800; color: var(--ink); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+    .bar-label { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 7px; white-space: nowrap; }
+    .bar-col.dipilih .bar-label { color: var(--ink); }
+    .rata { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 12px; text-align: center; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div style="text-align:left;margin-bottom:14px;"><a href="index.html" style="font-size:14px;color:#5b7c8a;text-decoration:none;font-weight:600;">← Menu utama</a></div>
-    <h2>🍼 Susu Kia</h2>
-    <div class="sub">Riwayat hari ini</div>
-    <div id="loading">Memuat...</div>
-    <div id="konten" style="display:none;">
-      <div class="total">
-        <div class="angka" id="totalAngka">0</div>
-        <div class="label">kali hari ini</div>
-      </div>
-      <div id="list"></div>
+  <div class="wrap dua-kolom">
+    <header class="kepala">
+      <a class="kembali" href="index.html">← Menu utama</a>
+      <h1 class="judul-hal">🍼 Susu Kia</h1>
+      <div class="sub-hal">Riwayat minum susu & catatan susulan</div>
+    </header>
 
-      <div class="grafik">
-        <h3>7 hari terakhir</h3>
-        <div class="bar-chart" id="barChart"></div>
+    <div class="kiri-kolom">
+      <div class="card">
+        <div class="hero">
+          <div><div class="angka-besar" id="totalHari">–</div><div class="label">kali hari ini</div></div>
+          <div class="kanan"><b id="jamTerakhir">–</b><span id="ketTerakhir">terakhir minum</span></div>
+        </div>
+        <div class="jarak" id="jarak">Memuat…</div>
+      </div>
+
+      <div class="card" id="susulan">
+        <div class="judul-kartu"><h3>Catat minum susu</h3><small>bisa jam lain</small></div>
+        <span class="lbl">Kapan?</span>
+        <div id="kapan"></div>
+        <button class="utama" id="btnCatat" onclick="catat()"><span class="putar"></span><span class="teks">Catat sekarang</span></button>
+        <div class="err" id="err"></div>
       </div>
     </div>
 
+    <div class="kanan-kolom">
+      <div class="card">
+        <div class="nav-hari">
+          <button id="prev" onclick="geser(-1)" aria-label="Hari sebelumnya">‹</button>
+          <div class="nm"><span id="namaHari">Hari ini</span><small id="ketHari">&nbsp;</small></div>
+          <button id="next" onclick="geser(1)" aria-label="Hari berikutnya">›</button>
+        </div>
+        <div id="list"><div class="sk sk-baris"></div><div class="sk sk-baris" style="width:60%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="judul-kartu"><h3>7 hari terakhir</h3><small>ketuk batang untuk lihat harinya</small></div>
+        <div class="bar-chart" id="barChart"></div>
+        <div class="rata" id="rata"></div>
+      </div>
+    </div>
   </div>
 
+  <script src="bersama.js"></script>
   <script>
-    // GANTI dua ini sesuai Sheet kamu:
-    var SHEET_ID = '1aBhGNP7LP9D0Ig38mA1HVwYiEwAhL07UO6Zp792h40A';
-    var GID = '0'; // gid tab "Log_Susu_Kia" — cek di URL pas tab itu lagi kebuka, setelah #gid=
+    var $ = function(id) { return document.getElementById(id); };
+    var semua = [];           // Date, urut lama → baru
+    var geserHari = 0;        // 0 = hari ini, -1 = kemarin, ...
+    var baruId = null;
 
-    var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&sheet=Log_Susu_Kia';
+    var kapan = KT.pilihWaktu('kapan', {
+      mode: 'waktu',
+      ketDefault: 'jam saat tombol dipencet',
+      onUbah: function() { if (window.kapan) $('btnCatat').querySelector('.teks').textContent = kapan.manual() ? 'Catat jam ini' : 'Catat sekarang'; $('err').textContent = ''; }
+    });
+    $('btnCatat').querySelector('.teks').textContent = 'Catat sekarang';
 
-    fetch(url)
-      .then(function(res) { return res.text(); })
-      .then(function(text) {
-        var json = JSON.parse(text.substring(text.indexOf('(') + 1, text.lastIndexOf(')')));
-        var rows = json.table.rows;
+    function hariKe(g) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + g); return d; }
+    function diHari(d0) { return semua.filter(function(d) { return KT.samaHari(d, d0); }); }
+    function teksDurasi(menit) { menit = Math.round(menit); return menit >= 60 ? Math.floor(menit / 60) + ' jam ' + (menit % 60) + ' mnt' : menit + ' mnt'; }
 
-        var tz_offset_hours = 7; // WIB
-        var now = new Date();
-        var hariIniStr = now.toISOString().split('T')[0];
-
-        var listHariIni = [];
-        var perTanggal = {};
-
-        rows.forEach(function(r) {
-          if (!r.c[0] || !r.c[0].v) return;
-          var raw = r.c[0].v; // format gviz: "Date(2026,8,10,14,20,0)"
-          var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
-          if (!m) return;
-          var d = new Date(parseInt(m[1]), parseInt(m[2]), parseInt(m[3]), parseInt(m[4] || 0), parseInt(m[5] || 0), parseInt(m[6] || 0));
-          var tglStr = d.toISOString().split('T')[0];
-          var jamStr = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-
-          perTanggal[tglStr] = (perTanggal[tglStr] || 0) + 1;
-          if (tglStr === hariIniStr) listHariIni.unshift(jamStr);
-        });
-
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('konten').style.display = 'block';
-        document.getElementById('totalAngka').textContent = listHariIni.length;
-
-        var listEl = document.getElementById('list');
-        if (listHariIni.length === 0) {
-          listEl.innerHTML = '<div style="color:#a89b93;padding:12px 0;">Belum ada catatan hari ini</div>';
-        } else {
-          listHariIni.forEach(function(jam) {
-            listEl.innerHTML += '<div class="item">' + jam + '</div>';
-          });
-        }
-
-        var riwayat = [];
-        for (var d2 = 6; d2 >= 0; d2--) {
-          var tgl = new Date();
-          tgl.setDate(tgl.getDate() - d2);
-          var tglStr2 = tgl.toISOString().split('T')[0];
-          var label = tgl.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit' });
-          riwayat.push({ label: label, total: perTanggal[tglStr2] || 0 });
-        }
-
-        var max = Math.max.apply(null, riwayat.map(function(r) { return r.total; }).concat([1]));
-        var chartEl = document.getElementById('barChart');
-        riwayat.forEach(function(r, idx) {
-          var tinggiPersen = (r.total / max) * 100;
-          var isHariIni = idx === riwayat.length - 1;
-          chartEl.innerHTML +=
-            '<div class="bar-col">' +
-              '<div class="bar-angka">' + r.total + '</div>' +
-              '<div class="bar' + (isHariIni ? ' hari-ini' : '') + '" style="height:' + Math.max(tinggiPersen, 4) + '%;"></div>' +
-              '<div class="bar-label">' + r.label + '</div>' +
-            '</div>';
-        });
-      })
-      .catch(function(err) {
-        document.getElementById('loading').textContent = 'Gagal memuat: ' + err.message;
+    function muat() {
+      return KT.ambil('Log_Susu_Kia').then(function(rows) {
+        semua = rows.map(function(r) { return KT.tgl(r.c[0]); }).filter(Boolean).sort(function(a, b) { return a - b; });
+        render();
+      }).catch(function() {
+        $('jarak').textContent = 'Gagal memuat. Cek sinyal lalu buka ulang halaman.';
+        $('list').innerHTML = '<div class="kosong">Riwayat belum bisa dimuat.</div>';
       });
+    }
+
+    function render() {
+      var kini = new Date();
+      var hariIni = diHari(kini);
+      $('totalHari').textContent = hariIni.length;
+      var akhir = semua.filter(function(d) { return d <= kini; }).pop();
+      if (akhir) {
+        $('jamTerakhir').textContent = KT.jam(akhir);
+        $('ketTerakhir').textContent = KT.samaHari(akhir, kini) ? 'terakhir minum' : 'terakhir · ' + KT.labelHari(akhir).toLowerCase();
+        var lalu = (kini - akhir) / 60000;
+        var jarakHari = [];
+        for (var i = 1; i < hariIni.length; i++) jarakHari.push((hariIni[i] - hariIni[i - 1]) / 60000);
+        var rata = jarakHari.length ? jarakHari.reduce(function(s, x) { return s + x; }, 0) / jarakHari.length : null;
+        $('jarak').innerHTML = '<b>' + teksDurasi(lalu) + '</b> sejak minum terakhir' + (rata ? ' · rata-rata jarak hari ini <b>' + teksDurasi(rata) + '</b>' : '');
+      } else {
+        $('jamTerakhir').textContent = '–';
+        $('jarak').textContent = 'Belum ada catatan.';
+      }
+
+      // daftar jam di hari yang dipilih
+      var d0 = hariKe(geserHari);
+      $('namaHari').textContent = KT.labelHari(d0);
+      $('ketHari').textContent = d0.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      $('next').disabled = geserHari >= 0;
+      var list = diHari(d0).slice().reverse();
+      $('list').innerHTML = list.length
+        ? '<div class="jam-list">' + list.map(function(d, i) {
+            return '<div class="j" data-t="' + d.getTime() + '"><b>' + KT.jam(d) + '</b><small>ke-' + (list.length - i) + '</small></div>';
+          }).join('') + '</div>'
+        : '<div class="kosong">Belum ada catatan di hari ini.</div>';
+      if (baruId) { KT.sorot(document.querySelector('.j[data-t="' + baruId + '"]')); baruId = null; }
+
+      // grafik 7 hari
+      var hari = [];
+      for (var g = -6; g <= 0; g++) hari.push({ g: g, d: hariKe(g), n: diHari(hariKe(g)).length });
+      var max = Math.max.apply(null, hari.map(function(h) { return h.n; }).concat([1]));
+      $('barChart').innerHTML = hari.map(function(h) {
+        return '<button class="bar-col' + (h.g === geserHari ? ' dipilih' : '') + '" onclick="pilihHari(' + h.g + ')" aria-label="' + KT.labelHari(h.d) + ', ' + h.n + ' kali">' +
+          '<div class="bar-angka">' + h.n + '</div>' +
+          '<div class="bar" style="height:' + Math.max(h.n / max * 100, 3) + '%"></div>' +
+          '<div class="bar-label">' + (h.g === 0 ? 'Hari ini' : h.d.toLocaleDateString('id-ID', { weekday: 'short' }) + ' ' + h.d.getDate()) + '</div></button>';
+      }).join('');
+      var enam = hari.slice(0, 6).reduce(function(s, h) { return s + h.n; }, 0);
+      $('rata').textContent = 'Rata-rata 6 hari sebelumnya: ' + KT.angka1(enam / 6) + ' kali per hari';
+    }
+
+    function geser(n) { geserHari = Math.min(0, geserHari + n); render(); }
+    function pilihHari(g) { geserHari = g; render(); }
+
+    function catat() {
+      var salah = kapan.cek();
+      if (salah) { $('err').textContent = salah; return; }
+      var waktu = kapan.tanggal(), manual = kapan.manual();
+      var btn = $('btnCatat');
+      KT.tombolMemuat(btn, true);
+      KT.kirim({ anak: 'Kia', waktu: kapan.nilai() || '' })
+        .then(function(res) {
+          if (res.status === 'duplikat') { KT.toast(res.pesan || 'Baru saja tercatat'); return; }
+          KT.getar();
+          if (!manual) waktu = new Date();
+          semua.push(waktu); semua.sort(function(a, b) { return a - b; });
+          // pindah ke hari catatan itu supaya kelihatan
+          var g = Math.round((new Date(waktu).setHours(0, 0, 0, 0) - hariKe(0)) / 86400000);
+          geserHari = Math.min(0, g);
+          baruId = waktu.getTime();
+          kapan.reset();
+          render();
+          KT.toast('✓ Tercatat ' + KT.labelHari(waktu).toLowerCase() + ' jam ' + KT.jam(waktu));
+        })
+        .catch(function(e) { KT.toast('Gagal tercatat. Cek sinyal lalu coba lagi.', { gagal: true }); })
+        .then(function() { KT.tombolMemuat(btn, false); btn.querySelector('.teks').textContent = kapan.manual() ? 'Catat jam ini' : 'Catat sekarang'; });
+    }
+
+    muat();
+    if (location.hash === '#susulan') {
+      // dari tombol "lupa catat": langsung buka pemilih jam
+      setTimeout(function() {
+        document.querySelector('#kapan .ringkas button').click();
+        $('susulan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+    // jam "sejak terakhir" tetap segar
+    setInterval(function() { if (semua.length) render(); }, 60000);
+    document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') muat(); });
   </script>
 </body>
 </html>

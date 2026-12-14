@@ -154,6 +154,14 @@ function doPost(e) {
     sheet.appendRow(['Timestamp']);
   }
 
+  // catatan susulan (lupa catat): pakai jam yang dipilih, lalu urutkan ulang
+  var waktuManual = waktuDari(body);
+  if (waktuManual) {
+    sheet.appendRow([waktuManual]);
+    urutkanSheet(sheet);
+    return jsonOut({ status: 'ok', pesan: anak + ' minum susu jam ' + Utilities.formatDate(waktuManual, Session.getScriptTimeZone(), 'HH:mm') });
+  }
+
   var lastRow = sheet.getLastRow();
   if (lastRow > 1) {
     var waktuTerakhir = new Date(sheet.getRange(lastRow, 1).getValue());
@@ -186,7 +194,9 @@ function doPostTimbang(body) {
     sheet = ss.insertSheet('Data_Timbang');
     sheet.appendRow(['Timestamp', 'Anak', 'Berat (kg)', 'Tinggi (cm)', 'Catatan']);
   }
-  sheet.appendRow([new Date(), anak, berat, tinggi, catatan]);
+  var waktuManual = waktuDari(body);
+  sheet.appendRow([waktuManual || new Date(), anak, berat, tinggi, catatan]);
+  if (waktuManual) urutkanSheet(sheet);
 
   return ContentService.createTextOutput(JSON.stringify({ status: 'ok', pesan: anak + ' tercatat: ' + berat + ' kg' }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -218,6 +228,25 @@ function isDuplikat(sheet, kolomBanding, nilaiBaru) {
   return true;
 }
 
+// Waktu pilihan pengguna untuk catatan susulan. Format dari halaman: "2026-12-14T07:30" (jam lokal).
+// Kosong / salah format = pakai waktu sekarang (return null). Waktu di masa depan ditolak (dianggap sekarang).
+function waktuDari(body) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(body.waktu || ''));
+  if (!m) return null;
+  var d = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0));
+  var kini = new Date();
+  // tanggal saja dan itu hari ini: pakai jam sekarang
+  if (!m[4] && d.getFullYear() === kini.getFullYear() && d.getMonth() === kini.getMonth() && d.getDate() === kini.getDate()) return kini;
+  if (d.getTime() > kini.getTime() + 5 * 60000) return null;
+  return d;
+}
+
+// Urutkan baris data (tanpa header) berdasarkan kolom A (waktu), lama ke baru.
+function urutkanSheet(sheet) {
+  var last = sheet.getLastRow();
+  if (last > 2) sheet.getRange(2, 1, last - 1, sheet.getLastColumn()).sort({ column: 1, ascending: true });
+}
+
 function ambilSheet(nama, header) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(nama);
@@ -246,11 +275,13 @@ function doPostBensin(body) {
   var sheet = ambilSheet('Data_Bensin',
     ['Timestamp', 'Kendaraan', 'Total (Rp)', 'Liter', 'Harga/Liter', 'Odometer (km)', 'Full Tank', 'Catatan']);
 
-  if (isDuplikat(sheet, [1, 2], [kendaraan, total])) {
+  var waktuManual = waktuDari(body);
+  if (!waktuManual && isDuplikat(sheet, [1, 2], [kendaraan, total])) {
     return jsonOut({ status: 'duplikat', pesan: 'Udah tercatat barusan' });
   }
 
-  sheet.appendRow([new Date(), kendaraan, total, liter, hargaPerLiter, odometer, fullTank, catatan]);
+  sheet.appendRow([waktuManual || new Date(), kendaraan, total, liter, hargaPerLiter, odometer, fullTank, catatan]);
+  if (waktuManual) urutkanSheet(sheet);
   return jsonOut({ status: 'ok', pesan: kendaraan + ' isi bensin Rp ' + total });
 }
 
@@ -267,11 +298,13 @@ function doPostToken(body) {
   var sheet = ambilSheet('Data_Token',
     ['Timestamp', 'Nominal (Rp)', 'kWh Didapat', 'Sisa kWh Sebelum', 'Catatan']);
 
-  if (isDuplikat(sheet, [1], [nominal])) {
+  var waktuManual = waktuDari(body);
+  if (!waktuManual && isDuplikat(sheet, [1], [nominal])) {
     return jsonOut({ status: 'duplikat', pesan: 'Udah tercatat barusan' });
   }
 
-  sheet.appendRow([new Date(), nominal, kwh, sisa, catatan]);
+  sheet.appendRow([waktuManual || new Date(), nominal, kwh, sisa, catatan]);
+  if (waktuManual) urutkanSheet(sheet);
   return jsonOut({ status: 'ok', pesan: 'Token Rp ' + nominal + ' tercatat' });
 }
 
@@ -294,7 +327,7 @@ function doPostBelanja(body) {
       var id = body.id || Utilities.getUuid().slice(0, 8);
       // cegah dobel kirim dengan ID yang sama
       if (cariBarisBelanja(sheet, id) > 0) return jsonOut({ status: 'duplikat', id: id });
-      sheet.appendRow([id, new Date(), body.nama, body.kategori || 'Lainnya', body.prioritas || 'Sedang',
+      sheet.appendRow([id, waktuDari(body) || new Date(), body.nama, body.kategori || 'Lainnya', body.prioritas || 'Sedang',
         angkaAtauKosong(body.estimasi), body.catatan || '', 'Belum', '', '']);
       return jsonOut({ status: 'ok', id: id });
     }
@@ -303,7 +336,7 @@ function doPostBelanja(body) {
     if (baris < 1) return jsonOut({ status: 'error', pesan: 'Barang tidak ditemukan' });
 
     if (aksi === 'terbeli') {
-      sheet.getRange(baris, 8, 1, 3).setValues([['Terbeli', new Date(), angkaAtauKosong(body.harga)]]);
+      sheet.getRange(baris, 8, 1, 3).setValues([['Terbeli', waktuDari(body) || new Date(), angkaAtauKosong(body.harga)]]);
     } else if (aksi === 'batal') {
       sheet.getRange(baris, 8, 1, 3).setValues([['Batal', new Date(), '']]);
     } else if (aksi === 'kembalikan') {
@@ -315,6 +348,11 @@ function doPostBelanja(body) {
       if (!body.nama) return jsonOut({ status: 'error', pesan: 'Nama barang belum diisi' });
       sheet.getRange(baris, 3, 1, 5).setValues([[body.nama, body.kategori || 'Lainnya', body.prioritas || 'Sedang',
         angkaAtauKosong(body.estimasi), body.catatan || '']]);
+      // tanggal pengajuan boleh dikoreksi; tanggal terbeli juga kalau barangnya sudah terbeli
+      var diajukanBaru = waktuDari(body);
+      if (diajukanBaru) sheet.getRange(baris, 2).setValue(diajukanBaru);
+      var selesaiBaru = waktuDari({ waktu: body.waktuSelesai });
+      if (selesaiBaru && sheet.getRange(baris, 8).getValue() !== 'Belum') sheet.getRange(baris, 9).setValue(selesaiBaru);
     } else if (aksi === 'hapus') {
       sheet.deleteRow(baris);
     } else {

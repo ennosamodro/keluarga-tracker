@@ -153,7 +153,11 @@
     .btn-primer:disabled { background: #94a3b8; color: #fff; }
     .btn-hijau { background: var(--green); color: #fff; }
     .btn-merah { background: var(--red); color: white; }
-    .err { color: #e07856; font-size: 13px; margin-top: 8px; min-height: 0; }
+    .err { color: var(--red); font-size: 13px; font-weight: 700; margin-top: 8px; min-height: 0; }
+    .err:empty { display: none; }
+    .dua-tgl { display: flex; gap: 10px; }
+    .dua-tgl > div { flex: 1; min-width: 0; }
+    .sheet input[type=date] { -webkit-appearance: none; appearance: none; min-height: 50px; }
 
     .menu-list button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: none; padding: 14px 4px; font-size: 15px; font-weight: 700; color: var(--ink); border-bottom: 1px solid var(--soft); text-align: left; }
     .menu-list button:last-child { border-bottom: none; }
@@ -315,6 +319,12 @@
     <label for="fCatatan">Catatan / link toko <span style="color:var(--muted);font-weight:500">(opsional)</span></label>
     <textarea id="fCatatan" rows="2" placeholder="alasan, ukuran, warna, atau link Shopee/Tokopedia"></textarea>
 
+    <div class="dua-tgl">
+      <div><label for="fTanggal">Tanggal diajukan</label><input type="date" id="fTanggal"></div>
+      <div id="wadahTglBeli" style="display:none"><label for="fTglBeli" id="lblTglBeli">Tanggal terbeli</label><input type="date" id="fTglBeli"></div>
+    </div>
+    <div class="hint" id="hintTanggal">Lupa input kemarin? Ganti tanggalnya, nanti masuk ke bulan yang benar.</div>
+
     <div class="err" id="formErr"></div>
     <div class="sheet-aksi">
       <button class="btn-sekunder" onclick="tutupSheet()">Batal</button>
@@ -330,6 +340,9 @@
     <label for="bHarga">Harga asli</label>
     <div class="input-rp"><span>Rp</span><input id="bHarga" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
     <div class="hint" id="beliHint">&nbsp;</div>
+    <label for="bTanggal">Tanggal beli</label>
+    <input type="date" id="bTanggal">
+    <div class="err" id="beliErr"></div>
     <div class="sheet-aksi">
       <button class="btn-sekunder" onclick="tutupSheet()">Batal</button>
       <button class="btn-hijau" onclick="konfirmasiBeli()">✓ Sudah terbeli</button>
@@ -404,6 +417,11 @@
       return 'Rp ' + Math.round(n || 0);
     }
     function tglPendek(d) { return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }); }
+    function dua(n) { return ('0' + n).slice(-2); }
+    function teksTanggal(d) { return d.getFullYear() + '-' + dua(d.getMonth() + 1) + '-' + dua(d.getDate()); }
+    // tanggal dari input date, jam 12 siang supaya aman dari geser zona waktu
+    function dariTeksTanggal(t) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : null; }
+    function samaTanggal(a, b) { return !!a && !!b && teksTanggal(a) === teksTanggal(b); }
     function jam(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function nilai(c) { return c && c.v !== null && c.v !== undefined && c.v !== '' ? c.v : null; }
@@ -612,9 +630,19 @@
       $('fNama').value = it ? it.nama : '';
       $('fEstimasi').value = it && it.estimasi != null ? it.estimasi.toLocaleString('id-ID') : '';
       $('fCatatan').value = it ? it.catatan : '';
+      var hariIni = teksTanggal(new Date());
+      $('fTanggal').max = hariIni;
+      $('fTanggal').value = teksTanggal(it ? it.diajukan : new Date());
+      var adaBeli = it && it.status !== 'Belum' && it.selesai;
+      $('wadahTglBeli').style.display = adaBeli ? '' : 'none';
+      if (adaBeli) {
+        $('lblTglBeli').textContent = it.status === 'Batal' ? 'Tanggal batal' : 'Tanggal terbeli';
+        $('fTglBeli').max = hariIni;
+        $('fTglBeli').value = teksTanggal(it.selesai);
+      }
       $('formJudul').textContent = it ? 'Edit barang' : 'Ajukan barang';
       $('formKet').textContent = it
-        ? 'Tanggal pengajuan tetap ' + tglPendek(it.diajukan) + ', jadi hitungan lanjutannya nggak berubah.'
+        ? 'Tanggal pengajuan menentukan sejak bulan apa barang ini masuk daftar.'
         : 'Yang belum kebeli bulan ini otomatis lanjut ke bulan depan.';
       $('btnSimpan').textContent = it ? 'Simpan perubahan' : 'Ajukan';
       $('formErr').textContent = '';
@@ -628,21 +656,32 @@
       if (!nama) { $('formErr').textContent = 'Nama barangnya diisi dulu ya'; $('fNama').focus(); return; }
       var estimasi = angkaDari($('fEstimasi').value);
       var catatan = $('fCatatan').value.trim();
+      var tglAju = dariTeksTanggal($('fTanggal').value);
+      var hariIni = new Date();
+      if (!tglAju) { $('formErr').textContent = 'Tanggal diajukan belum diisi'; return; }
+      if (teksTanggal(tglAju) > teksTanggal(hariIni)) { $('formErr').textContent = 'Tanggal diajukan tidak boleh setelah hari ini'; return; }
       var id;
 
       if (editId) {
         var it = cari(editId);
         if (!it) { tutupSheet(); return; }
+        var tglSelesai = it.status !== 'Belum' && it.selesai ? dariTeksTanggal($('fTglBeli').value) : null;
+        if (tglSelesai && teksTanggal(tglSelesai) < teksTanggal(tglAju)) { $('formErr').textContent = 'Tanggal terbeli tidak boleh sebelum tanggal diajukan'; return; }
+        if (tglSelesai && teksTanggal(tglSelesai) > teksTanggal(hariIni)) { $('formErr').textContent = 'Tanggal terbeli tidak boleh setelah hari ini'; return; }
+        var payload = { aksi: 'edit', id: it.id, nama: nama, kategori: isian.kategori, prioritas: isian.prioritas, estimasi: estimasi, catatan: catatan };
+        // kirim tanggal hanya kalau berubah, supaya jam asli tidak tertimpa
+        if (!samaTanggal(tglAju, it.diajukan)) { payload.waktu = $('fTanggal').value; it.diajukan = tglAju; }
+        if (tglSelesai && !samaTanggal(tglSelesai, it.selesai)) { payload.waktuSelesai = $('fTglBeli').value; it.selesai = tglSelesai; }
         it.nama = nama; it.kategori = isian.kategori; it.prioritas = isian.prioritas; it.estimasi = estimasi; it.catatan = catatan;
         id = it.id;
         tutupSheet();
         render();
         sorot(id);
-        kirim({ aksi: 'edit', id: id, nama: nama, kategori: it.kategori, prioritas: it.prioritas, estimasi: estimasi, catatan: catatan },
-          { ok: function() { toast('Perubahan tersimpan'); } });
+        kirim(payload, { ok: function() { toast('Perubahan tersimpan'); } });
       } else {
         id = idBaru();
-        semua.push({ id: id, diajukan: new Date(), nama: nama, kategori: isian.kategori, prioritas: isian.prioritas,
+        var susulan = !samaTanggal(tglAju, hariIni);
+        semua.push({ id: id, diajukan: susulan ? tglAju : new Date(), nama: nama, kategori: isian.kategori, prioritas: isian.prioritas,
           estimasi: estimasi, catatan: catatan, status: 'Belum', selesai: null, harga: null });
         bulanDipilih = bulanKini;
         tab = 'belum';
@@ -650,8 +689,9 @@
         render(id);
         sorot(id);
         getar();
-        kirim({ aksi: 'tambah', id: id, nama: nama, kategori: isian.kategori, prioritas: isian.prioritas, estimasi: estimasi, catatan: catatan },
-          { ok: function() { toast('“' + nama + '” sudah diajukan'); } });
+        kirim({ aksi: 'tambah', id: id, nama: nama, kategori: isian.kategori, prioritas: isian.prioritas, estimasi: estimasi, catatan: catatan,
+          waktu: susulan ? $('fTanggal').value : '' },
+          { ok: function() { toast('“' + nama + '” sudah diajukan' + (susulan ? ' (tanggal ' + tglPendek(tglAju) + ')' : '')); } });
       }
     }
 
@@ -674,22 +714,31 @@
       $('beliKet').textContent = it.nama;
       $('bHarga').value = it.estimasi != null ? it.estimasi.toLocaleString('id-ID') : '';
       $('beliHint').textContent = it.estimasi != null ? 'Perkiraan awal ' + rp(it.estimasi) + '. Ubah kalau harganya beda.' : 'Isi harga yang dibayar (boleh dikosongkan).';
+      $('bTanggal').max = teksTanggal(new Date());
+      $('bTanggal').min = teksTanggal(it.diajukan);
+      $('bTanggal').value = teksTanggal(new Date());
+      $('beliErr').textContent = '';
       bukaSheet('sheetBeli');
     }
     function konfirmasiBeli() {
       var it = cari(beliId);
       if (!it) { tutupSheet(); return; }
       var harga = angkaDari($('bHarga').value);
+      var tglBeli = dariTeksTanggal($('bTanggal').value);
+      if (!tglBeli) { $('beliErr').textContent = 'Tanggal beli belum diisi'; return; }
+      if (teksTanggal(tglBeli) > teksTanggal(new Date())) { $('beliErr').textContent = 'Tanggal beli tidak boleh setelah hari ini'; return; }
+      if (teksTanggal(tglBeli) < teksTanggal(it.diajukan)) { $('beliErr').textContent = 'Tanggal beli tidak boleh sebelum tanggal diajukan'; return; }
+      var susulan = !samaTanggal(tglBeli, new Date());
       var id = it.id;
       tutupSheet();
       keluarkan(id, function() {
         it.status = 'Terbeli';
-        it.selesai = new Date();
+        it.selesai = susulan ? tglBeli : new Date();
         it.harga = harga != null ? harga : it.estimasi;
         render();
         getar();
         toast('✓ ' + it.nama + ' terbeli', { aksi: 'Urungkan', onAksi: function() { kembalikan(id, true); } });
-        kirim({ aksi: 'terbeli', id: id, harga: it.harga });
+        kirim({ aksi: 'terbeli', id: id, harga: it.harga, waktu: susulan ? teksTanggal(tglBeli) : '' });
       });
     }
 

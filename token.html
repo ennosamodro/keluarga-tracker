@@ -1,213 +1,111 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta charset="UTF-8">
-  <title>Catat Token Listrik</title>
+  <meta name="theme-color" content="#f7f4f0">
+  <title>Token Listrik</title>
+  <link rel="stylesheet" href="gaya.css">
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      width: 100%;
-      font-family: -apple-system, sans-serif;
-      color: #4a4a4a;
-      background: #fdf6f0;
-    }
-    .wrap { max-width: 400px; margin: 0 auto; padding: 28px 20px 40px; }
-    h2 { margin: 0 0 4px; color: #5b7c8a; }
-    .sub { color: #a89b93; font-size: 14px; margin-bottom: 24px; }
-
-    .card {
-      background: white;
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-      margin-bottom: 16px;
-    }
-
-    label { display: block; font-weight: 600; margin-top: 16px; margin-bottom: 6px; color: #6b6b6b; font-size: 14px; }
-    label:first-child { margin-top: 0; }
-    input, textarea {
-      width: 100%;
-      padding: 12px 14px;
-      font-size: 16px;
-      border: 1.5px solid #eee2d8;
-      border-radius: 12px;
-      background: #fffdfb;
-      color: #4a4a4a;
-      font-family: inherit;
-    }
-    input:focus, textarea:focus { outline: none; border-color: #a8cdd7; }
-    .hint { font-size: 12px; color: #a89b93; margin-top: 6px; min-height: 14px; }
-
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .chips button {
-      background: #f5f0ea;
-      color: #7a7268;
-      border: none;
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .chips button.active { background: #f4b8ab; color: white; }
-
-    button.submit {
-      width: 100%;
-      margin-top: 20px;
-      padding: 16px;
-      font-size: 16px;
-      font-weight: 700;
-      background: #a8cdd7;
-      color: white;
-      border: none;
-      border-radius: 14px;
-      transition: all 0.2s;
-    }
-    button.submit:disabled { background: #cdd8db; }
-
-    .konfirmasi { display: none; text-align: center; padding: 28px 16px; }
-    .konfirmasi .ikon { font-size: 44px; }
-    .konfirmasi .teks { font-size: 20px; font-weight: 700; color: #5b7c8a; margin-top: 8px; }
-    .konfirmasi .detail { font-size: 14px; color: #a89b93; margin-top: 4px; }
-    .konfirmasi button {
-      margin-top: 20px;
-      padding: 12px 24px;
-      background: #f5f0ea;
-      color: #7a7268;
-      border: none;
-      border-radius: 12px;
-      font-weight: 600;
-    }
-
-    #errorMsg { color: #e07856; font-size: 14px; text-align: center; margin-top: 10px; display: none; }
-
-    .stat-row { display: flex; gap: 10px; margin-bottom: 14px; }
-    .stat { flex: 1; background: #f5f0ea; border-radius: 14px; padding: 12px; text-align: center; }
-    .stat .angka { font-size: 16px; white-space: nowrap; font-weight: 700; color: #5b7c8a; font-variant-numeric: tabular-nums; }
-    .stat .label { font-size: 12px; color: #a89b93; margin-top: 2px; }
-    .perkiraan { background: #fdf0ec; color: #b4705e; border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 14px; display: none; }
-    .perkiraan b { color: #a05a48; }
-    .card h3 { margin: 0 0 12px; font-size: 14px; color: #7a7268; }
-    .item { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 0; border-top: 1px solid #f5f0ea; font-size: 14px; }
-    .item:first-of-type { border-top: none; }
-    .item .kiri { color: #7a7268; }
-    .item .kiri small { display: block; color: #a89b93; font-size: 12px; margin-top: 2px; }
-    .item .kanan { font-weight: 700; color: #4a4a4a; font-variant-numeric: tabular-nums; }
-    .kosong { color: #a89b93; font-size: 14px; }
-    .nav { text-align: center; font-size: 14px; margin-top: 8px; }
-    .nav a { color: #5b7c8a; text-decoration: none; font-weight: 600; margin: 0 8px; }
+    .dua { display: flex; gap: 10px; }
+    .dua > div { flex: 1; min-width: 0; }
+    .meteran { display: flex; align-items: center; gap: 14px; }
+    .meteran .besar { font-size: 30px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .meteran .besar small { font-size: 15px; color: var(--muted); }
+    .meteran .ket { font-size: 13px; color: var(--mid); font-weight: 600; margin-top: 3px; line-height: 1.45; }
+    .meteran .ket b { color: var(--ink); }
+    .gauge { height: 10px; background: #eef2f6; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+    .gauge div { height: 100%; border-radius: 99px; transform-origin: left; transition: transform 400ms var(--ease-out); }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div style="text-align:left;margin-bottom:14px;"><a href="index.html" style="font-size:14px;color:#5b7c8a;text-decoration:none;font-weight:600;">← Menu utama</a></div>
-    <h2>⚡ Catat Token Listrik</h2>
-    <div class="sub">Isi nominal & kWh dari struk, simpan</div>
+  <div class="wrap dua-kolom">
+    <header class="kepala">
+      <a class="kembali" href="index.html">← Menu utama</a>
+      <h1 class="judul-hal">⚡ Token Listrik</h1>
+      <div class="sub-hal">Catat beli token, perkirakan kapan habis</div>
+    </header>
 
-    <div class="card" id="formCard">
-      <label>Nominal (Rp)</label>
-      <input type="number" inputmode="numeric" id="nominal" placeholder="misal: 200000">
-      <div class="chips" id="chips"></div>
+    <div class="kiri-kolom">
+      <div class="card">
+        <label class="lbl" for="nominal">Nominal</label>
+        <div class="input-rp"><span class="s">Rp</span><input type="text" inputmode="numeric" id="nominal" placeholder="0" oninput="KT.formatRibuan(this); perbarui()"></div>
+        <div class="chips" id="chips" style="margin-top:8px"></div>
 
-      <label>kWh didapat (opsional)</label>
-      <input type="text" inputmode="decimal" id="kwh" placeholder="tertulis di struk token">
-      <div class="hint" id="hintKwh"></div>
+        <div class="dua">
+          <div>
+            <label class="lbl" for="kwh">kWh didapat <span class="ops">(ops.)</span></label>
+            <div class="input-satuan"><input type="text" inputmode="decimal" id="kwh" placeholder="0" oninput="perbarui()"><span class="s">kWh</span></div>
+          </div>
+          <div>
+            <label class="lbl" for="sisa">Sisa sebelum isi <span class="ops">(ops.)</span></label>
+            <div class="input-satuan"><input type="text" inputmode="decimal" id="sisa" placeholder="37,4" oninput="perbarui()"><span class="s">kWh</span></div>
+          </div>
+        </div>
+        <div class="hint" id="hint">Sisa = angka di meteran sebelum token dimasukkan. Boleh pakai koma.</div>
 
-      <label>Sisa kWh di meteran sebelum isi (opsional)</label>
-      <input type="text" inputmode="decimal" id="sisa" placeholder="angka di meteran sebelum token dimasukkan">
-      <div class="hint">Diisi biar bisa hitung pemakaian per hari</div>
+        <span class="lbl">Kapan beli?</span>
+        <div id="kapan"></div>
 
-      <label>Catatan (opsional)</label>
-      <textarea id="catatan" rows="2" placeholder="misal: beli lewat m-banking"></textarea>
+        <label class="lbl" for="catatan">Catatan <span class="ops">(opsional)</span></label>
+        <input type="text" id="catatan" placeholder="misal: beli lewat m-banking">
 
-      <button class="submit" id="btnSimpan" onclick="simpan()">Simpan</button>
-      <div id="errorMsg"></div>
-    </div>
-
-    <div class="card konfirmasi" id="konfirmasiCard">
-      <div class="ikon">✅</div>
-      <div class="teks" id="konfirmasiTeks"></div>
-      <div class="detail" id="konfirmasiDetail"></div>
-      <button onclick="isiLagi()">Isi lagi</button>
-    </div>
-
-    <div class="card">
-      <h3>Ringkasan</h3>
-      <div class="perkiraan" id="perkiraan"></div>
-      <div class="stat-row">
-        <div class="stat"><div class="angka" id="statBulan">–</div><div class="label">bulan ini</div></div>
-        <div class="stat"><div class="angka" id="statHari">–</div><div class="label">kWh/hari</div></div>
-        <div class="stat"><div class="angka" id="statRpHari">–</div><div class="label">per hari</div></div>
+        <button class="utama" id="btnSimpan" onclick="simpan()" disabled><span class="putar"></span><span class="teks">Simpan</span></button>
+        <div class="err" id="err"></div>
       </div>
-      <div id="riwayat"><div class="kosong">Memuat...</div></div>
     </div>
 
-    <div class="nav"><a href="bensin.html">⛽ Bensin</a></div>
+    <div class="kanan-kolom">
+      <div class="card" id="kartuMeteran" style="display:none">
+        <div class="meteran">
+          <div style="font-size:34px">🔌</div>
+          <div><div class="besar" id="sisaKini">–</div><div class="ket" id="ketKini"></div></div>
+        </div>
+        <div class="gauge"><div id="gauge"></div></div>
+      </div>
+      <div class="card">
+        <div class="judul-kartu"><h3>Ringkasan</h3><small id="bulanNama"></small></div>
+        <div class="stat-row" style="margin-bottom:12px">
+          <div class="stat"><div class="angka" id="statBulan">–</div><div class="label">bulan ini</div></div>
+          <div class="stat"><div class="angka" id="statHari">–</div><div class="label">kWh/hari</div></div>
+          <div class="stat"><div class="angka" id="statRpHari">–</div><div class="label">per hari</div></div>
+        </div>
+        <div id="riwayat"><div class="sk sk-baris"></div><div class="sk sk-baris" style="width:70%"></div></div>
+      </div>
+      <div class="kaki-daftar"><a class="tautan" href="bensin.html">⛽ Bensin →</a></div>
+    </div>
   </div>
 
+  <script src="bersama.js"></script>
   <script>
-    var SHEET_ID = '1aBhGNP7LP9D0Ig38mA1HVwYiEwAhL07UO6Zp792h40A';
-    var API_URL = 'https://script.google.com/macros/s/AKfycbz2fNoY5c2wW1BhZtxJZcnKEAtFGDWbvCiZQCot-GjrS-GIf8oS_TqN74gErDNMWcwGww/exec';
+    var $ = function(id) { return document.getElementById(id); };
     var NOMINAL_CEPAT = [50000, 100000, 200000, 500000];
+    var semua = [], sudahMuat = false, baruId = null;
+    var kapan = KT.pilihWaktu('kapan', { mode: 'waktu', ketDefault: 'pakai waktu sekarang' });
 
-    var semuaData = [];
-
-    function rp(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
-    function rpPendek(n) {
-      if (n >= 1000000) return 'Rp ' + (n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
-      if (n >= 1000) return 'Rp ' + Math.round(n / 1000) + 'rb';
-      return rp(n);
-    }
-    function nilai(c) { return c && c.v !== null && c.v !== undefined && c.v !== '' ? c.v : null; }
-    function parseTanggal(raw) {
-      var m = /Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+))?\)/.exec(raw);
-      return m ? new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null;
-    }
-    function fmt1(n) { return n.toLocaleString('id-ID', { maximumFractionDigits: 1 }); }
-
-    // tombol nominal cepat
-    var chipsEl = document.getElementById('chips');
-    NOMINAL_CEPAT.forEach(function(n) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = rpPendek(n);
-      b.dataset.n = n;
-      b.onclick = function() { document.getElementById('nominal').value = n; updateHint(); };
-      chipsEl.appendChild(b);
+    $('chips').innerHTML = NOMINAL_CEPAT.map(function(n) { return '<button type="button" data-n="' + n + '">' + KT.rpPendek(n) + '</button>'; }).join('');
+    $('chips').addEventListener('click', function(e) {
+      var b = e.target.closest('button'); if (!b) return;
+      $('nominal').value = (+b.dataset.n).toLocaleString('id-ID'); perbarui();
     });
 
-    function updateHint() {
-      var nominal = parseFloat(document.getElementById('nominal').value);
-      var kwh = parseFloat(document.getElementById('kwh').value.replace(',', '.'));
-      Array.prototype.forEach.call(chipsEl.children, function(b) {
-        b.className = +b.dataset.n === nominal ? 'active' : '';
-      });
-      document.getElementById('hintKwh').textContent =
-        nominal > 0 && kwh > 0 ? '≈ ' + rp(nominal / kwh) + ' per kWh' : '';
+    function perbarui() {
+      var nominal = KT.angkaDari($('nominal').value), kwh = KT.desimalDari($('kwh').value);
+      $('btnSimpan').disabled = !nominal;
+      $('err').textContent = '';
+      Array.prototype.forEach.call($('chips').children, function(b) { b.classList.toggle('active', +b.dataset.n === nominal); });
+      $('hint').innerHTML = nominal && kwh ? '≈ <b>' + KT.rp(nominal / kwh) + '</b> per kWh' : 'Sisa = angka di meteran sebelum token dimasukkan. Boleh pakai koma.';
     }
-    ['nominal', 'kwh'].forEach(function(id) {
-      document.getElementById(id).addEventListener('input', updateHint);
-    });
 
-    function muatData() {
-      var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&headers=1&sheet=Data_Token';
-      return fetch(url)
-        .then(function(res) { return res.text(); })
-        .then(function(text) {
-          var json = JSON.parse(text.substring(text.indexOf('(') + 1, text.lastIndexOf(')')));
-          if (json.status === 'error') { semuaData = []; return; }
-          semuaData = json.table.rows.map(function(r) {
-            var c = r.c;
-            return {
-              waktu: parseTanggal(nilai(c[0])),
-              nominal: nilai(c[1]),
-              kwh: nilai(c[2]),
-              sisa: nilai(c[3]),
-              catatan: nilai(c[4])
-            };
-          }).filter(function(d) { return d.waktu && d.nominal; });
-        });
+    function muat() {
+      return KT.ambil('Data_Token').then(function(rows) {
+        semua = rows.map(function(r) {
+          var c = r.c;
+          return { waktu: KT.tgl(c[0]), nominal: KT.nilai(c[1]), kwh: KT.nilai(c[2]), sisa: KT.nilai(c[3]), catatan: KT.nilai(c[4]) || '' };
+        }).filter(function(d) { return d.waktu && typeof d.nominal === 'number'; }).sort(function(a, b) { return a.waktu - b.waktu; });
+        sudahMuat = true;
+        render();
+      }).catch(function() { $('riwayat').innerHTML = '<div class="kosong">Riwayat gagal dimuat (tetap bisa isi form).</div>'; });
     }
 
     // Pemakaian antar dua pengisian: (sisa sebelum isi A + kWh A) − sisa sebelum isi B, dibagi jumlah hari.
@@ -217,125 +115,83 @@
       for (var i = 1; i < list.length; i++) {
         var a = list[i - 1], b = list[i];
         if (a.sisa === null || a.kwh === null || b.sisa === null) continue;
-        var hari = (b.waktu - a.waktu) / 86400000;
-        var pakai = a.sisa + a.kwh - b.sisa;
+        var hari = (b.waktu - a.waktu) / 86400000, pakai = a.sisa + a.kwh - b.sisa;
         if (hari >= 1 && pakai > 0) interval.push({ hari: hari, pakai: pakai });
       }
       interval = interval.slice(-3);
       if (!interval.length) return null;
-      var totalHari = interval.reduce(function(s, x) { return s + x.hari; }, 0);
-      var totalPakai = interval.reduce(function(s, x) { return s + x.pakai; }, 0);
-      return totalPakai / totalHari;
+      return interval.reduce(function(s, x) { return s + x.pakai; }, 0) / interval.reduce(function(s, x) { return s + x.hari; }, 0);
     }
 
     function render() {
-      var list = semuaData;
-      var now = new Date();
-      var bulanIni = list.filter(function(d) {
-        return d.waktu.getMonth() === now.getMonth() && d.waktu.getFullYear() === now.getFullYear();
-      });
-      var totalBulan = bulanIni.reduce(function(s, d) { return s + d.nominal; }, 0);
-      document.getElementById('statBulan').textContent = rpPendek(totalBulan);
-
-      // harga per kWh rata-rata dari semua catatan yang ada kWh-nya
+      if (!sudahMuat) return;
+      var list = semua, now = new Date();
+      $('bulanNama').textContent = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      var ini = list.filter(function(d) { return d.waktu.getMonth() === now.getMonth() && d.waktu.getFullYear() === now.getFullYear(); });
+      $('statBulan').textContent = KT.rpPendek(ini.reduce(function(s, d) { return s + d.nominal; }, 0));
       var adaKwh = list.filter(function(d) { return d.kwh; });
-      var rpPerKwh = adaKwh.length
-        ? adaKwh.reduce(function(s, d) { return s + d.nominal; }, 0) / adaKwh.reduce(function(s, d) { return s + d.kwh; }, 0)
-        : null;
-
+      var rpPerKwh = adaKwh.length ? adaKwh.reduce(function(s, d) { return s + d.nominal; }, 0) / adaKwh.reduce(function(s, d) { return s + d.kwh; }, 0) : null;
       var perHari = hitungPemakaian(list);
-      document.getElementById('statHari').textContent = perHari ? fmt1(perHari) : '–';
-      document.getElementById('statRpHari').textContent = perHari && rpPerKwh ? rpPendek(perHari * rpPerKwh) : '–';
+      $('statHari').textContent = perHari ? KT.angka1(perHari) : '–';
+      $('statRpHari').textContent = perHari && rpPerKwh ? KT.rpPendek(perHari * rpPerKwh) : '–';
 
-      // perkiraan kapan habis dari pengisian terakhir
-      var perkiraanEl = document.getElementById('perkiraan');
+      // perkiraan sisa sekarang dari pengisian terakhir
       var last = list[list.length - 1];
       if (perHari && last && last.kwh !== null && last.sisa !== null) {
-        var hariBerlalu = (now - last.waktu) / 86400000;
-        var sisaSekarang = last.sisa + last.kwh - perHari * hariBerlalu;
-        var hariLagi = sisaSekarang / perHari;
-        if (hariLagi > 0) {
+        var awal = last.sisa + last.kwh;
+        var sisaKini = awal - perHari * (now - last.waktu) / 86400000;
+        var hariLagi = sisaKini / perHari;
+        $('kartuMeteran').style.display = '';
+        var persen = Math.max(0, Math.min(1, sisaKini / awal));
+        $('gauge').style.transform = 'scaleX(' + persen + ')';
+        $('gauge').style.background = hariLagi <= 3 ? 'var(--red)' : hariLagi <= 7 ? 'var(--amber)' : 'var(--green)';
+        if (sisaKini > 0) {
           var tglHabis = new Date(now.getTime() + hariLagi * 86400000);
-          perkiraanEl.innerHTML = 'Perkiraan sisa <b>±' + fmt1(sisaSekarang) + ' kWh</b>, cukup sampai sekitar <b>' +
-            tglHabis.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }) + '</b>';
+          $('sisaKini').innerHTML = '±' + KT.angka1(sisaKini) + ' <small>kWh</small>';
+          $('ketKini').innerHTML = 'Perkiraan cukup sampai <b>' + tglHabis.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }) + '</b> (' + Math.floor(hariLagi) + ' hari lagi)';
         } else {
-          perkiraanEl.innerHTML = 'Menurut hitungan, token <b>mungkin sudah hampir habis</b>. Cek meteran ya.';
+          $('sisaKini').innerHTML = 'Hampir habis';
+          $('ketKini').innerHTML = 'Menurut hitungan token mungkin sudah habis. <b>Cek meteran ya.</b>';
         }
-        perkiraanEl.style.display = 'block';
-      } else {
-        perkiraanEl.style.display = 'none';
-      }
+      } else $('kartuMeteran').style.display = 'none';
 
-      var el = document.getElementById('riwayat');
-      if (list.length === 0) {
-        el.innerHTML = '<div class="kosong">Belum ada catatan token.</div>';
-        return;
-      }
-      el.innerHTML = list.slice(-5).reverse().map(function(d) {
-        var info = [];
-        if (d.kwh) info.push(fmt1(d.kwh) + ' kWh');
-        if (d.sisa !== null) info.push('sisa ' + fmt1(d.sisa));
-        return '<div class="item"><div class="kiri">' +
-          d.waktu.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short' }) +
-          (info.length ? '<small>' + info.join(' · ') + '</small>' : '') +
-          '</div><div class="kanan">' + rp(d.nominal) + '</div></div>';
-      }).join('') +
-      '<div class="item" style="justify-content:center;"><small style="color:#a89b93;">5 terakhir · lengkapnya di tab Data_Token</small></div>';
+      if (!list.length) { $('riwayat').innerHTML = '<div class="kosong">Belum ada catatan token.</div>'; return; }
+      $('riwayat').innerHTML = list.slice(-6).reverse().map(function(d) {
+        var info = [KT.jam(d.waktu)];
+        if (d.kwh) info.push(KT.angka1(d.kwh) + ' kWh');
+        if (d.sisa !== null) info.push('sisa ' + KT.angka1(d.sisa));
+        if (d.catatan) info.push(KT.esc(d.catatan));
+        return '<div class="baris" data-t="' + d.waktu.getTime() + '"><div class="kiri"><div class="t1">' +
+          d.waktu.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }) + '</div><div class="t2">' + info.join(' · ') + '</div></div>' +
+          '<div class="kanan">' + KT.rp(d.nominal) + '</div></div>';
+      }).join('') + '<div class="kaki-daftar">6 terakhir · lengkapnya di tab Data_Token</div>';
+      if (baruId) { KT.sorot(document.querySelector('.baris[data-t="' + baruId + '"]')); baruId = null; }
     }
 
     function simpan() {
-      var nominal = document.getElementById('nominal').value;
-      var kwh = document.getElementById('kwh').value.replace(',', '.').trim();
-      var sisa = document.getElementById('sisa').value.replace(',', '.').trim();
-      var catatan = document.getElementById('catatan').value;
-      var errEl = document.getElementById('errorMsg');
-      var btn = document.getElementById('btnSimpan');
-      errEl.style.display = 'none';
-
-      if (!nominal || parseFloat(nominal) <= 0) {
-        errEl.textContent = 'Isi nominalnya dulu ya';
-        errEl.style.display = 'block';
-        return;
-      }
-
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan...';
-
-      fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ jenis: 'token', nominal: nominal, kwh: kwh, sisa: sisa, catatan: catatan })
-      })
-        .then(tampilkanKonfirmasi)
-        .catch(tampilkanKonfirmasi);
-
-      function tampilkanKonfirmasi() {
-        var detail = [rp(parseFloat(nominal))];
-        if (kwh) detail.push(kwh + ' kWh');
-        document.getElementById('konfirmasiTeks').textContent = 'Token tersimpan!';
-        document.getElementById('konfirmasiDetail').textContent = detail.join(' · ');
-        document.getElementById('formCard').style.display = 'none';
-        document.getElementById('konfirmasiCard').style.display = 'block';
-        semuaData.push({ waktu: new Date(), nominal: parseFloat(nominal),
-          kwh: kwh ? parseFloat(kwh) : null, sisa: sisa !== '' ? parseFloat(sisa) : null, catatan: catatan });
-        render();
-      }
+      var nominal = KT.angkaDari($('nominal').value), kwh = KT.desimalDari($('kwh').value), sisa = KT.desimalDari($('sisa').value);
+      if (!nominal) { $('err').textContent = 'Isi nominalnya dulu ya'; return; }
+      var salah = kapan.cek(); if (salah) { $('err').textContent = salah; return; }
+      var catatan = $('catatan').value.trim(), waktu = kapan.tanggal(), btn = $('btnSimpan');
+      KT.tombolMemuat(btn, true);
+      KT.kirim({ jenis: 'token', nominal: nominal, kwh: kwh === null ? '' : kwh, sisa: sisa === null ? '' : sisa, catatan: catatan, waktu: kapan.nilai() || '' })
+        .then(function(res) {
+          if (res.status === 'duplikat') { KT.toast('Sudah tercatat barusan, tidak dicatat dua kali'); return; }
+          KT.getar();
+          semua.push({ waktu: waktu, nominal: nominal, kwh: kwh, sisa: sisa, catatan: catatan });
+          semua.sort(function(a, b) { return a.waktu - b.waktu; });
+          baruId = waktu.getTime();
+          ['nominal', 'kwh', 'sisa', 'catatan'].forEach(function(id) { $(id).value = ''; });
+          kapan.reset();
+          render();
+          KT.toast('✓ Token ' + KT.rp(nominal) + ' tersimpan' + (KT.samaHari(waktu, new Date()) ? '' : ' (' + KT.labelHari(waktu).toLowerCase() + ')'));
+        })
+        .catch(function() { KT.toast('Gagal tersimpan. Cek sinyal lalu coba lagi.', { gagal: true }); })
+        .then(function() { KT.tombolMemuat(btn, false); perbarui(); });
     }
 
-    function isiLagi() {
-      document.getElementById('konfirmasiCard').style.display = 'none';
-      document.getElementById('formCard').style.display = 'block';
-      ['nominal', 'kwh', 'sisa', 'catatan'].forEach(function(id) { document.getElementById(id).value = ''; });
-      document.getElementById('btnSimpan').disabled = false;
-      document.getElementById('btnSimpan').textContent = 'Simpan';
-      updateHint();
-    }
-
-    muatData()
-      .then(render)
-      .catch(function() {
-        document.getElementById('riwayat').innerHTML = '<div class="kosong">Gagal memuat riwayat (tetap bisa isi form).</div>';
-      });
+    perbarui();
+    muat();
   </script>
 </body>
 </html>
