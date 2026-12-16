@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#f7f4f0">
+  <title>Grafik</title>
+  <link rel="stylesheet" href="gaya.css">
+  <style>
+    .wrap { max-width: 560px; }
+    .pilih-metrik { margin-bottom: 10px; }
+    .pilih-metrik.chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px 2px; }
+    .pilih-metrik.chips::-webkit-scrollbar { display: none; }
+    .pilih-metrik.chips button { white-space: nowrap; flex: none; }
+    .toggle.periode button { padding: 10px 8px; font-size: 14px; }
+
+    .ringkas-atas { margin-bottom: 4px; }
+    .ringkas-atas .banding { display: inline-block; margin-top: 8px; }
+    .nilai-besar { font-size: 30px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .ket-nilai { font-size: 13px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+    .banding { font-size: 12.5px; font-weight: 800; padding: 5px 9px; border-radius: 999px; white-space: nowrap; background: var(--soft); color: var(--mid); }
+    .banding.naik { background: var(--red-soft); color: var(--red-ink); }
+    .banding.turun { background: var(--green-soft); color: var(--green-ink); }
+    .banding.netral { background: var(--soft); color: var(--mid); }
+
+    .navigasi { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
+    .navigasi button { width: 36px; height: 36px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font-size: 18px; font-weight: 800; color: var(--ink); }
+    .navigasi button:disabled { opacity: 0.35; }
+    .navigasi span { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+
+    .grafik { position: relative; height: 200px; display: flex; align-items: flex-end; gap: 4px; padding-top: 8px; border-bottom: 1.5px solid var(--line); }
+    .grafik .garis { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--line); pointer-events: none; }
+    .grafik .garis span { position: absolute; right: 0; top: -15px; font-size: 10.5px; font-weight: 700; color: #94a3b8; background: var(--card); padding-left: 4px; }
+    .batang { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; background: none; border: none; padding: 0; min-width: 0; position: relative; z-index: 1; }
+    .batang .tumpuk { display: flex; flex-direction: column-reverse; border-radius: 6px 6px 2px 2px; overflow: hidden; transform-origin: bottom; transition: opacity 160ms ease; }
+    .batang .seg { width: 100%; transition: height 260ms var(--ease-out); }
+    .batang .kosong-bar { height: 2px; background: var(--line); border-radius: 2px; }
+    .grafik.ada-pilih .batang:not(.pilih) .tumpuk { opacity: 0.38; }
+    .batang:active { transform: none; }
+    .label-x { display: flex; gap: 4px; margin-top: 6px; }
+    .label-x span { flex: 1; text-align: center; font-size: 10.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: visible; min-width: 0; width: 0; }
+    .label-x span.pilih { color: var(--ink); }
+    .legenda { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--mid); }
+    .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+    .rincian .baris .kiri { display: flex; align-items: center; gap: 9px; }
+    .rincian .titik { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+    .rincian .pct { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+
+    @media (prefers-reduced-motion: reduce) { .batang .seg { transition: none; } }
+    @media (hover: hover) and (pointer: fine) {
+      .batang:hover .tumpuk { opacity: 1 !important; }
+      .navigasi button:hover:not(:disabled) { background: #f8fafc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="kembali" href="index.html">‹ Menu</a>
+    <h1 class="judul-hal">📊 Grafik</h1>
+    <div class="sub-hal">Lihat per minggu atau per bulan. Ketuk batang untuk detailnya.</div>
+
+    <div class="chips pilih-metrik" id="metrik"></div>
+    <div class="toggle periode" id="periode">
+      <button type="button" data-p="minggu">Per minggu</button>
+      <button type="button" data-p="bulan">Per bulan</button>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="ringkas-atas">
+        <div>
+          <div class="nilai-besar" id="nilaiBesar"><span class="sk" style="display:inline-block;width:140px;height:28px"></span></div>
+          <div class="ket-nilai" id="ketNilai">Memuat data…</div>
+        </div>
+        <div class="banding" id="banding" style="display:none"></div>
+      </div>
+
+      <div class="navigasi">
+        <button type="button" id="mundur" aria-label="Periode sebelumnya">‹</button>
+        <span id="rentang"></span>
+        <button type="button" id="maju" aria-label="Periode berikutnya">›</button>
+      </div>
+      <div class="grafik" id="grafik"></div>
+      <div class="label-x" id="labelX"></div>
+      <div class="legenda" id="legenda"></div>
+    </div>
+
+    <div class="stat-row" id="statRow" style="margin-bottom:14px"></div>
+
+    <div class="card rincian">
+      <div class="judul-kartu"><h3 id="judulRincian">Rincian</h3><small id="ketRincian"></small></div>
+      <div id="rincian"><div class="sk sk-baris"></div><div class="sk sk-baris"></div></div>
+    </div>
+  </div>
+
+  <script src="bersama.js"></script>
+  <script>
+    function $(id) { return document.getElementById(id); }
+    var JUMLAH = 12;
+    var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    var WARNA = { susu: '#db2777', bensin: '#dc2626', token: '#d99a1e', belanja: '#1d4ed8', lain: '#64748b' };
+
+    // Tiap metrik: daftar kejadian {waktu, nilai, grup}. grup dipakai untuk tumpukan & rincian.
+    var METRIK = [
+      { id: 'pengeluaran', nama: '💸 Pengeluaran', uang: true, tumpuk: true },
+      { id: 'susu', nama: '🍼 Susu Kia', uang: false },
+      { id: 'bensin', nama: '⛽ Bensin', uang: true },
+      { id: 'token', nama: '⚡ Token', uang: true },
+      { id: 'belanja', nama: '🛍️ Belanja', uang: true }
+    ];
+    var data = { susu: null, bensin: null, token: null, belanja: null };
+    var gagal = {};
+    var simpan = {};
+    try { simpan = JSON.parse(localStorage.getItem('grafikPilihan') || '{}'); } catch (e) {}
+    var hashMetrik = location.hash.replace('#', '');
+    var st = {
+      metrik: METRIK.some(function(m) { return m.id === hashMetrik; }) ? hashMetrik : (simpan.metrik || 'pengeluaran'),
+      periode: simpan.periode || 'minggu',
+      geser: 0,        // berapa jendela mundur (0 = 12 periode terakhir)
+      pilih: null      // indeks batang yang dipilih
+    };
+
+    // ---------- periode ----------
+    function awalPeriode(d, p) {
+      var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      if (p === 'bulan') { x.setDate(1); return x; }
+      var hari = (x.getDay() + 6) % 7; // Senin = 0
+      x.setDate(x.getDate() - hari);
+      return x;
+    }
+    function tambahPeriode(d, p, n) {
+      var x = new Date(d);
+      if (p === 'bulan') x.setMonth(x.getMonth() + n); else x.setDate(x.getDate() + 7 * n);
+      return x;
+    }
+    function daftarPeriode() {
+      var akhir = tambahPeriode(awalPeriode(new Date(), st.periode), st.periode, -st.geser * JUMLAH);
+      var out = [];
+      for (var i = JUMLAH - 1; i >= 0; i--) {
+        var a = tambahPeriode(akhir, st.periode, -i);
+        out.push({ awal: a, akhir: tambahPeriode(a, st.periode, 1) });
+      }
+      return out;
+    }
+    function labelPendek(per, i, semua) {
+      var a = per.awal;
+      if (st.periode === 'bulan') {
+        var ganti = i === 0 || a.getMonth() === 0;
+        return BULAN[a.getMonth()] + (ganti ? " '" + String(a.getFullYear()).slice(2) : '');
+      }
+      return a.getDate() + (i === 0 || a.getDate() <= 7 ? ' ' + BULAN[a.getMonth()] : '');
+    }
+    function labelPanjang(per) {
+      var a = per.awal;
+      if (st.periode === 'bulan') return a.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      var b = new Date(per.akhir); b.setDate(b.getDate() - 1);
+      var kini = awalPeriode(new Date(), 'minggu');
+      if (+a === +kini) return 'Minggu ini';
+      if (+a === +tambahPeriode(kini, 'minggu', -1)) return 'Minggu lalu';
+      var samaBulan = a.getMonth() === b.getMonth();
+      return a.getDate() + (samaBulan ? '' : ' ' + BULAN[a.getMonth()]) + '–' + b.getDate() + ' ' + BULAN[b.getMonth()] + ' ' + b.getFullYear();
+    }
+    function periodeBerjalan(per) { var k = new Date(); return k >= per.awal && k < per.akhir; }
+    function jumlahHari(per) {
+      var akhir = periodeBerjalan(per) ? new Date() : per.akhir;
+      return Math.max(1, Math.ceil((akhir - per.awal) / 86400000));
+    }
+
+    // ---------- data ----------
+    function kejadian(id) {
+      if (id === 'pengeluaran') {
+        var semua = [];
+        ['bensin', 'token', 'belanja'].forEach(function(k) {
+          (data[k] || []).forEach(function(e) { semua.push({ waktu: e.waktu, nilai: e.nilai, grup: k }); });
+        });
+        return semua;
+      }
+      return data[id] || [];
+    }
+    function siap(id) {
+      if (id === 'pengeluaran') return data.bensin && data.token && data.belanja;
+      return !!data[id];
+    }
+    function namaGrup(g) {
+      return { bensin: 'Bensin', token: 'Token listrik', belanja: 'Belanja' }[g] || g;
+    }
+    function warnaGrup(g, metrik) {
+      if (metrik === 'pengeluaran') return WARNA[g] || WARNA.lain;
+      return WARNA[metrik];
+    }
+
+    function muat() {
+      KT.ambil('Log_Susu_Kia').then(function(rows) {
+        data.susu = rows.map(function(r) { var d = KT.tgl(r.c[0]); return d && { waktu: d, nilai: 1, grup: 'susu' }; }).filter(Boolean);
+      }).catch(function() { gagal.susu = true; data.susu = []; }).then(render);
+
+      KT.ambil('Data_Bensin').then(function(rows) {
+        data.bensin = rows.map(function(r) {
+          var c = r.c, d = KT.tgl(c[0]), n = KT.nilai(c[2]);
+          return d && typeof n === 'number' && { waktu: d, nilai: n, grup: KT.nilai(c[1]) || 'Lainnya' };
+        }).filter(Boolean);
+      }).catch(function() { gagal.bensin = true; data.bensin = []; }).then(render);
+
+      KT.ambil('Data_Token').then(function(rows) {
+        data.token = rows.map(function(r) {
+          var c = r.c, d = KT.tgl(c[0]), n = KT.nilai(c[1]);
+          return d && typeof n === 'number' && { waktu: d, nilai: n, grup: 'Token' };
+        }).filter(Boolean);
+      }).catch(function() { gagal.token = true; data.token = []; }).then(render);
+
+      // belanja: yang sudah terbeli, dihitung di tanggal terbeli (harga dibayar, kalau kosong pakai perkiraan)
+      KT.ambil('Data_Belanja', { cekKolom: [2, 'Nama'] }).then(function(rows) {
+        data.belanja = rows.map(function(r) {
+          var c = r.c, status = KT.nilai(c[7]), d = KT.tgl(c[8]);
+          var harga = typeof KT.nilai(c[9]) === 'number' ? KT.nilai(c[9]) : (typeof KT.nilai(c[5]) === 'number' ? KT.nilai(c[5]) : null);
+          return status === 'Terbeli' && d && harga != null && { waktu: d, nilai: harga, grup: KT.nilai(c[3]) || 'Lainnya', nama: KT.nilai(c[2]) };
+        }).filter(Boolean);
+      }).catch(function() { gagal.belanja = true; data.belanja = []; }).then(render);
+    }
+
+    // ---------- tampilan ----------
+    function fmt(n, m) {
+      if (m.uang) return KT.rp(n);
+      return Math.round(n).toLocaleString('id-ID') + ' kali';
+    }
+    function fmtSumbu(n, m) {
+      if (m.uang) return KT.rpPendek(n).replace('Rp ', '');
+      return String(Math.round(n));
+    }
+    function skalaBulat(maks) {
+      if (maks <= 0) return 1;
+      var p = Math.pow(10, Math.floor(Math.log10(maks)));
+      var langkah = [1, 2, 4, 5, 10];
+      for (var i = 0; i < langkah.length; i++) if (langkah[i] * p >= maks) return langkah[i] * p;
+      return 10 * p;
+    }
+
+    function pasangMetrik() {
+      $('metrik').innerHTML = METRIK.map(function(m) {
+        return '<button type="button" data-m="' + m.id + '"' + (m.id === st.metrik ? ' class="active"' : '') + '>' + m.nama + '</button>';
+      }).join('');
+      Array.prototype.forEach.call($('periode').children, function(b) { b.classList.toggle('active', b.dataset.p === st.periode); });
+    }
+    function simpanPilihan() {
+      try { localStorage.setItem('grafikPilihan', JSON.stringify({ metrik: st.metrik, periode: st.periode })); } catch (e) {}
+    }
+
+    function render() {
+      var m = METRIK.filter(function(x) { return x.id === st.metrik; })[0];
+      pasangMetrik();
+      if (!siap(m.id)) return;
+
+      var perList = daftarPeriode();
+      var evs = kejadian(m.id);
+      var grupSemua = [];
+      var isi = perList.map(function(per) {
+        var tot = 0, grup = {}, n = 0, item = [];
+        evs.forEach(function(e) {
+          if (e.waktu >= per.awal && e.waktu < per.akhir) {
+            tot += e.nilai; n++;
+            grup[e.grup] = (grup[e.grup] || 0) + e.nilai;
+            if (grupSemua.indexOf(e.grup) < 0) grupSemua.push(e.grup);
+            item.push(e);
+          }
+        });
+        return { per: per, total: tot, grup: grup, n: n, item: item };
+      });
+      if (m.id === 'pengeluaran') grupSemua = ['bensin', 'token', 'belanja'];
+
+      if (st.pilih == null || st.pilih >= isi.length) st.pilih = isi.length - 1;
+      var tertinggi = Math.max.apply(null, isi.map(function(x) { return x.total; }));
+      var maks = skalaBulat(tertinggi);
+      if (!m.uang && maks % 2) maks += 1; // garis tengah tetap angka bulat
+
+      // garis bantu
+      var html = '';
+      if (tertinggi > 0) [0.5, 1].forEach(function(f) {
+        html += '<div class="garis" style="bottom:' + (f * 100 * 192 / 200) + '%"><span>' + fmtSumbu(maks * f, m) + '</span></div>';
+      });
+      html += isi.map(function(x, i) {
+        var segs;
+        if (!x.total) segs = '<div class="kosong-bar"></div>';
+        else if (m.tumpuk) {
+          segs = '<div class="tumpuk" style="height:' + (x.total / maks * 100) + '%">' +
+            grupSemua.filter(function(g) { return x.grup[g]; }).map(function(g) {
+              return '<div class="seg" style="flex:' + x.grup[g] + ' 0 0;background:' + warnaGrup(g, m.id) + '"></div>';
+            }).join('') + '</div>';
+        } else {
+          segs = '<div class="tumpuk" style="height:' + (x.total / maks * 100) + '%"><div class="seg" style="flex:1 0 0;background:' + WARNA[m.id] + '"></div></div>';
+        }
+        return '<button type="button" class="batang' + (i === st.pilih ? ' pilih' : '') + '" data-i="' + i + '" aria-label="' + labelPanjang(x.per) + ': ' + fmt(x.total, m) + '">' + segs + '</button>';
+      }).join('');
+      $('grafik').innerHTML = html;
+      $('grafik').classList.add('ada-pilih');
+      $('labelX').innerHTML = isi.map(function(x, i) {
+        var tampil = (JUMLAH - 1 - i) % 3 === 0;
+        return '<span' + (i === st.pilih ? ' class="pilih"' : '') + '>' + (tampil ? labelPendek(x.per, i, isi) : '') + '</span>';
+      }).join('');
+      $('legenda').innerHTML = m.tumpuk ? grupSemua.map(function(g) { return '<span><i style="background:' + warnaGrup(g, m.id) + '"></i>' + namaGrup(g) + '</span>'; }).join('') : '';
+      $('legenda').style.display = m.tumpuk ? '' : 'none';
+
+      var a = perList[0].awal, b = new Date(perList[perList.length - 1].akhir); b.setDate(b.getDate() - 1);
+      $('rentang').textContent = a.getDate() + ' ' + BULAN[a.getMonth()] + " '" + String(a.getFullYear()).slice(2) + ' – ' + b.getDate() + ' ' + BULAN[b.getMonth()] + " '" + String(b.getFullYear()).slice(2);
+      $('maju').disabled = st.geser <= 0;
+
+      // ringkasan periode terpilih
+      var sel = isi[st.pilih], seb = isi[st.pilih - 1];
+      $('nilaiBesar').textContent = fmt(sel.total, m);
+      var ket = labelPanjang(sel.per) + (periodeBerjalan(sel.per) ? ' (berjalan)' : '');
+      if (m.id === 'susu' && sel.total) {
+        var hariAda = {};
+        sel.item.forEach(function(e) { hariAda[KT.teksTanggal(e.waktu)] = 1; });
+        var nHari = Object.keys(hariAda).length;
+        ket += ' · rata-rata ' + KT.angka1(sel.total / nHari) + '×/hari (' + nHari + ' hari tercatat)';
+      }
+      if (m.uang && sel.total && st.periode === 'bulan') ket += ' · ' + KT.rpPendek(sel.total / jumlahHari(sel.per)) + '/hari';
+      $('ketNilai').textContent = ket;
+
+      var bd = $('banding');
+      if (seb && seb.total > 0 && !periodeBerjalan(sel.per)) {
+        var pct = Math.round((sel.total - seb.total) / seb.total * 100);
+        bd.style.display = '';
+        bd.className = 'banding ' + (pct === 0 || !m.uang ? 'netral' : pct > 0 ? 'naik' : 'turun');
+        bd.textContent = (pct > 0 ? '▲ ' : pct < 0 ? '▼ ' : '') + Math.abs(pct) + '% vs ' + (st.periode === 'bulan' ? 'bln' : 'mgg') + ' sblm';
+      } else if (seb && periodeBerjalan(sel.per) && seb.total > 0) {
+        bd.style.display = '';
+        bd.className = 'banding netral';
+        bd.textContent = 'sebelumnya ' + (m.uang ? KT.rpPendek(seb.total) : fmt(seb.total, m));
+      } else bd.style.display = 'none';
+
+      // statistik 12 periode
+      var dgnData = isi.filter(function(x) { return x.total > 0; });
+      var total = isi.reduce(function(s, x) { return s + x.total; }, 0);
+      // rata-rata hanya sejak ada catatan pertama, tanpa periode yang masih berjalan (kecuali cuma itu yang ada)
+      var pertama = evs.reduce(function(a, e) { return !a || e.waktu < a ? e.waktu : a; }, null);
+      var awalData = pertama ? awalPeriode(pertama, st.periode) : null;
+      var sejakData = isi.filter(function(x) { return awalData && x.per.awal >= awalData; });
+      var selesai = sejakData.filter(function(x) { return !periodeBerjalan(x.per); });
+      if (!selesai.length) selesai = sejakData;
+      var rata = selesai.length ? selesai.reduce(function(s, x) { return s + x.total; }, 0) / selesai.length : 0;
+      var top = isi.reduce(function(t, x) { return x.total > t.total ? x : t; }, isi[0]);
+      var satuan = st.periode === 'bulan' ? 'bulan' : 'minggu';
+      $('statRow').innerHTML =
+        '<div class="stat"><div class="angka">' + (m.uang ? KT.rpPendek(total) : Math.round(total)) + '</div><div class="label">total ' + JUMLAH + ' ' + satuan + '</div></div>' +
+        '<div class="stat"><div class="angka">' + (m.uang ? KT.rpPendek(rata) : KT.angka1(rata)) + '</div><div class="label">rata-rata/' + satuan + '</div></div>' +
+        '<div class="stat"><div class="angka">' + (top.total ? (m.uang ? KT.rpPendek(top.total) : Math.round(top.total)) : '–') + '</div><div class="label">tertinggi' + (top.total ? ' · ' + labelPendek(top.per, 1).trim() : '') + '</div></div>';
+
+      // rincian periode terpilih
+      $('judulRincian').textContent = 'Rincian ' + labelPanjang(sel.per).replace(/^Minggu /, 'minggu ');
+      $('ketRincian').textContent = sel.n ? sel.n + (m.id === 'susu' ? ' catatan' : ' transaksi') : '';
+      var adaGagal = (m.id === 'pengeluaran' ? ['bensin', 'token', 'belanja'] : [m.id]).filter(function(k) { return gagal[k]; });
+      var pesanGagal = adaGagal.length ? '<div class="info merah">Data ' + adaGagal.map(namaGrup).join(', ').toLowerCase() + ' gagal dimuat. Cek sinyal lalu buka ulang.</div>' : '';
+      if (!sel.n) {
+        $('rincian').innerHTML = pesanGagal + '<div class="kosong">Belum ada catatan di periode ini.</div>';
+        return;
+      }
+      var rows;
+      if (m.id === 'susu') {
+        var perHari = {};
+        sel.item.forEach(function(e) { var k = KT.teksTanggal(e.waktu); perHari[k] = (perHari[k] || 0) + 1; });
+        var kunci = Object.keys(perHari).sort().reverse();
+        rows = kunci.map(function(k) {
+          var d = KT.dariTeks(k);
+          return '<div class="baris"><div class="kiri"><span class="titik" style="background:' + WARNA.susu + '"></span><div class="t1">' + KT.labelHari(d) + '</div></div><div class="kanan">' + perHari[k] + '×</div></div>';
+        }).join('');
+      } else {
+        var g = Object.keys(sel.grup).sort(function(x, y) { return sel.grup[y] - sel.grup[x]; });
+        rows = g.map(function(k) {
+          var pct = Math.round(sel.grup[k] / sel.total * 100);
+          var nama = m.id === 'pengeluaran' ? namaGrup(k) : k;
+          var jml = sel.item.filter(function(e) { return e.grup === k; }).length;
+          return '<div class="baris"><div class="kiri"><span class="titik" style="background:' + (m.id === 'pengeluaran' ? warnaGrup(k, m.id) : WARNA[m.id]) + '"></span><div><div class="t1">' + KT.esc(nama) + '<span class="pct">' + pct + '%</span></div><div class="t2">' + jml + '× transaksi</div></div></div><div class="kanan">' + KT.rp(sel.grup[k]) + '</div></div>';
+        }).join('');
+      }
+      $('rincian').innerHTML = pesanGagal + rows;
+    }
+
+    // ---------- interaksi ----------
+    $('metrik').addEventListener('click', function(e) {
+      var b = e.target.closest('button'); if (!b) return;
+      st.metrik = b.dataset.m; st.pilih = null;
+      history.replaceState(null, '', '#' + st.metrik);
+      simpanPilihan(); KT.getar(); render();
+    });
+    $('periode').addEventListener('click', function(e) {
+      var b = e.target.closest('button'); if (!b || b.dataset.p === st.periode) return;
+      st.periode = b.dataset.p; st.geser = 0; st.pilih = null;
+      simpanPilihan(); KT.getar(); render();
+    });
+    $('grafik').addEventListener('click', function(e) {
+      var b = e.target.closest('.batang'); if (!b) return;
+      st.pilih = +b.dataset.i; render();
+    });
+    $('mundur').addEventListener('click', function() { st.geser++; st.pilih = JUMLAH - 1; render(); });
+    $('maju').addEventListener('click', function() { if (st.geser > 0) { st.geser--; st.pilih = JUMLAH - 1; render(); } });
+
+    pasangMetrik();
+    muat();
+  </script>
+</body>
+</html>
